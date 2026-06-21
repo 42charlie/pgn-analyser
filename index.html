@@ -66,6 +66,22 @@
         .highlight-square {
             box-shadow: inset 0 0 0 100px rgba(234, 179, 8, 0.45) !important;
         }
+
+        /* NEW: Time Pie Chart styling */
+        .time-pie {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 1px solid #4b5563; /* Subtle border ring */
+            display: inline-block;
+            cursor: help; /* Shows a question mark on hover */
+            flex-shrink: 0; /* Prevents layout squishing */
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+        .time-pie:hover {
+            opacity: 1;
+        }
     </style>
 </head>
 <body class="bg-gray-950 text-gray-200 font-sans p-4 md:p-8">
@@ -221,9 +237,32 @@
             return `<span class="badge badge-${name}">${name}</span>`;
         }
 
-        const getTimeHtml = (seconds) => {
-            if (typeof seconds !== 'number' || isNaN(seconds)) return '';
-            return `<span style="font-size:10px; color:#6b7280;">${seconds.toFixed(1)}s</span>`;
+        // NEW: Formats the time for the hover tooltip cleanly
+        const formatTime = (seconds) => {
+            if (seconds < 60) return seconds.toFixed(1) + 's';
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return `${m}:${s.toString().padStart(2, '0')}`;
+        };
+
+        // NEW: Generates the Pie Chart Clock indicator
+        const getTimeHtml = (seconds, maxTimeInGame) => {
+            if (typeof seconds !== 'number' || isNaN(seconds)) {
+                // Return an invisible placeholder so badges stay perfectly aligned
+                return `<div style="width:14px; height:14px; flex-shrink:0;"></div>`;
+            }
+            
+            // Calculate fill percentage based on the longest move
+            let percent = Math.min(100, Math.max(0, (seconds / maxTimeInGame) * 100));
+            
+            // Ensure even 0.1s moves have a tiny visible sliver so the circle doesn't look empty
+            if (seconds > 0 && percent < 4) percent = 4; 
+
+            // Create the pie slice using CSS conic-gradient (fills clockwise)
+            const gradient = `conic-gradient(#9ca3af ${percent}%, #1f2937 0)`;
+            const tooltip = `Time taken: ${formatTime(seconds)}`;
+
+            return `<div class="time-pie" style="background: ${gradient};" title="${tooltip}"></div>`;
         }
 
         function expandFen(fen) {
@@ -254,7 +293,6 @@
             return changes;
         }
 
-        // NEW: Function to draw an SVG arrow over the board for the engine's best move
         function drawArrow(bestMoveUci) {
             $('.best-move-arrow').remove(); // clear existing
             if (!bestMoveUci || bestMoveUci.length < 4) return;
@@ -273,7 +311,7 @@
             const y2 = ranks[toSq[1]] * sqSize + sqSize/2;
 
             const svg = `
-            <svg class="best-move-arrow" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:1;">
+            <svg class="best-move-arrow" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:5;">
                 <defs>
                     <marker id="arrowhead" markerWidth="3.5" markerHeight="3.5" refX="2" refY="1.75" orient="auto">
                         <polygon points="0 0, 3.5 1.75, 0 3.5" fill="rgba(34, 197, 94, 0.5)" />
@@ -285,12 +323,21 @@
                       marker-end="url(#arrowhead)" />
             </svg>`;
             
-            $('#boardContainer').append(svg);
+            // Insert directly into the board layer to fix Z-Index issues
+            $('#myBoard .board-b72b1').append(svg);
         }
 
         function renderAnalysis(data) {
             moveData = data.moves;
             
+            // NEW: Find the maximum time taken in this game for our relative Pie Chart calculation
+            let maxTime = 1; 
+            moveData.forEach(m => {
+                if (m.time_taken && m.time_taken > maxTime) {
+                    maxTime = m.time_taken;
+                }
+            });
+
             document.getElementById("whiteAcc").innerText = data.summary.white_accuracy;
             document.getElementById("blackAcc").innerText = data.summary.black_accuracy;
             
@@ -321,24 +368,25 @@
                     const w = turn.whitePly;
                     const b = turn.blackPly;
 
+                    // UPDATED: Now passing maxTime to getTimeHtml
                     let turnHtml = `
                         <div class="move-row">
                             <div style="color: #6b7280; font-size: 11px; font-weight: bold; text-align: right;">${turn.number}.</div>
                             
                             <div onclick="goToMove(${turn.whiteIdx})" id="ply-${turn.whiteIdx}" class="ply-btn">
                                 <span style="font-weight: bold; color: #f3f4f6;">${w.san}</span>
-                                <div style="display:flex; align-items:center; gap:6px;">
+                                <div style="display:flex; align-items:center; gap:8px;">
                                     ${getBadgeHtml(w.classification)}
-                                    ${getTimeHtml(w.time_taken)}
+                                    ${getTimeHtml(w.time_taken, maxTime)}
                                 </div>
                             </div>
                             
                             ${b ? `
                             <div onclick="goToMove(${turn.blackIdx})" id="ply-${turn.blackIdx}" class="ply-btn">
                                 <span style="font-weight: bold; color: #9ca3af;">${b.san}</span>
-                                <div style="display:flex; align-items:center; gap:6px;">
+                                <div style="display:flex; align-items:center; gap:8px;">
                                     ${getBadgeHtml(b.classification)}
-                                    ${getTimeHtml(b.time_taken)}
+                                    ${getTimeHtml(b.time_taken, maxTime)}
                                 </div>
                             </div>
                             ` : '<div></div>'}
@@ -354,34 +402,27 @@
         function goToMove(index) {
             if (index < 0 || index >= moveData.length || !board) return;
             
-            // NEW: Only animate if moving exactly 1 step (prevents chaotic jumping)
             const isAdjacentMove = Math.abs(currentMoveIndex - index) === 1;
             currentMoveIndex = index; 
             const move = moveData[index];
 
-            // Update Board with conditional animation
             board.position(move.fen, isAdjacentMove);
 
-            // NEW: Only draw the best move arrow if the played move was sub-optimal
-            $('.best-move-arrow').remove(); // Always clear previous arrow
+            $('.best-move-arrow').remove(); 
             const triggerClasses = ["Inaccuracy", "Mistake", "Blunder", "Missed Win"];
             if (triggerClasses.includes(move.classification)) {
                 drawArrow(move.best_move);
             }
 
-            // Clear previous square highlights
             $('#myBoard .square-55d63').removeClass('highlight-square');
 
-            // Figure out which squares changed to highlight them
             const prevFen = index === 0 ? START_FEN : moveData[index - 1].fen;
             const changedSquares = getChangedSquares(prevFen, move.fen);
             
-            // Apply new highlights
             changedSquares.forEach(square => {
                 $('#myBoard .square-' + square).addClass('highlight-square');
             });
 
-            // Handle UI button active states
             $('.ply-btn').removeClass('active');
             $(`#ply-${index}`).addClass('active');
             
@@ -390,7 +431,6 @@
                 moveElement.scrollIntoView({ behavior: "smooth", block: "nearest" });
             }
 
-            // Update Eval Bar
             let evalVal = parseFloat(move.eval);
             let whitePercent = 50;
 
@@ -424,7 +464,6 @@
             if (board) {
                 board.resize();
                 adjustEvalBarHeight();
-                // Re-draw arrow accurately when window size changes
                 if (currentMoveIndex >= 0) drawArrow(moveData[currentMoveIndex].best_move);
             }
         };
