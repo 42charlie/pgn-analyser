@@ -7,17 +7,18 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css">
     <style>
-        /* Lock the board width to make side-by-side stable */
-        #boardContainer { aspect-ratio: 1 / 1; width: 100%; }
+        /* Lock the board width and make it relative for our absolute SVG arrow */
+        #boardContainer { aspect-ratio: 1 / 1; width: 100%; position: relative; }
         .text-shadow-sm { text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
         
         .move-row {
             display: grid;
-            grid-template-columns: 30px 1fr 1fr;
-            gap: 8px;
+            grid-template-columns: 24px 1fr 1fr;
+            column-gap: 25px; 
+            row-gap: 2px;
             align-items: center;
             border-bottom: 1px solid #1f2937;
-            padding: 4px 8px;
+            padding: 4px 12px;
         }
         .move-row:hover { background-color: #111827; }
         
@@ -45,18 +46,23 @@
             letter-spacing: -0.5px;
         }
         .badge-Best { display: none; } 
-        .badge-Excellent { background-color: #0f766e; }
-        .badge-Good { background-color: #0369a1; }
-        .badge-Inaccuracy { background-color: #f59e0b; color: #111827; }
-        .badge-Mistake { background-color: #ea580c; }
-        .badge-Blunder { background-color: #b91c1c; }
-        .badge-Missed { background-color: #7e22ce; }
+        .badge-Excellent { background-color: #22c55e; color: #ffffff; } 
+        .badge-Good { background-color: #84cc16; color: #111827; }      
+        .badge-Inaccuracy { background-color: #eab308; color: #111827; }
+        .badge-Mistake { background-color: #f97316; color: #ffffff; }   
+        .badge-Blunder { background-color: #ef4444; color: #ffffff; }   
+        .badge-Missed { background-color: #db2777; color: #ffffff; }    
 
         /* Custom scrollbar for move list */
         #moveList::-webkit-scrollbar { width: 6px; }
         #moveList::-webkit-scrollbar-track { background: #111827; }
         #moveList::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
         #moveList::-webkit-scrollbar-thumb:hover { background: #4b5563; }
+
+        /* Move Highlight styling */
+        .highlight-square {
+            box-shadow: inset 0 0 0 100px rgba(234, 179, 8, 0.45) !important;
+        }
     </style>
 </head>
 <body class="bg-gray-950 text-gray-200 font-sans p-4 md:p-8">
@@ -88,8 +94,7 @@
 
         <main id="dashboard" class="hidden flex flex-col md:flex-row gap-6 items-start">
             
-            <div class="w-full md:w-[500px] shrink-0 bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-lg flex flex-col gap-4 sticky top-8">
-                
+            <div class="w-full md:w-[700px] shrink-0 bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-lg flex flex-col gap-4 sticky top-8">
                 <div class="flex gap-3">
                     <div class="w-7 bg-gray-800 rounded overflow-hidden flex flex-col justify-between border border-gray-700 relative h-full min-h-[300px]" id="evalBarContainer">
                         <div id="evalBarBlack" class="w-full bg-gray-950 transition-all duration-300 ease-out" style="height: 50%;"></div>
@@ -101,21 +106,23 @@
                         <div id="myBoard" class="w-full h-full"></div>
                     </div>
                 </div>
-
-                <div class="flex justify-center items-center gap-2 mt-2 bg-gray-950 rounded-lg p-2 border border-gray-800">
-                    <button onclick="goToStart()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold" title="Start">|&lt;</button>
-                    <button onclick="goToPrev()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold" title="Previous (Left Arrow)">&lt;</button>
-                    <button onclick="goToNext()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold" title="Next (Right Arrow)">&gt;</button>
-                    <button onclick="goToLast()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold" title="Last">&gt;|</button>
-                </div>
             </div>
 
-            <div class="flex-1 w-full bg-gray-900 border border-gray-800 rounded-xl shadow-lg overflow-hidden flex flex-col h-[600px]">
+            <div class="flex-1 w-full max-w-[750px] bg-gray-900 border border-gray-800 rounded-xl shadow-lg overflow-hidden flex flex-col h-[630px]">
+                
                 <div class="px-5 py-3 border-b border-gray-800 bg-gray-900 shrink-0">
                     <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">Analysis Walkthrough</h3>
                 </div>
-                <div id="moveList" class="flex-1 font-mono text-sm overflow-y-auto pb-4">
-                    </div>
+                
+                <div id="moveList" class="flex-1 font-mono text-sm overflow-y-auto pb-2">
+                </div>
+
+                <div class="flex justify-between items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0">
+                    <button onclick="goToStart()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="First Move">|&lt;</button>
+                    <button onclick="goToPrev()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Previous Move">&lt;</button>
+                    <button onclick="goToNext()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Next Move">&gt;</button>
+                    <button onclick="goToLast()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Last Move">&gt;|</button>
+                </div>
             </div>
 
         </main>
@@ -126,9 +133,10 @@
     
     <script>
         const API_URL = "http://127.0.0.1:8000";
+        const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
         let moveData = [];
         let board = null;
-        let currentMoveIndex = -1; // NEW: Track currently viewed move
+        let currentMoveIndex = -1; 
 
         function initBoard() {
             const cfg = {
@@ -153,9 +161,8 @@
             $('#pgnInput').val('');
             $('#initialStatus').text(''); 
             $('#statusMessage').text('');
-            if (board) {
-                board.start();
-            }
+            $('.best-move-arrow').remove();
+            if (board) board.start();
         }
 
         async function submitGame() {
@@ -214,6 +221,68 @@
         const getTimeHtml = (seconds) => {
             if (typeof seconds !== 'number' || isNaN(seconds)) return '';
             return `<span style="font-size:10px; color:#6b7280;">${seconds.toFixed(1)}s</span>`;
+        }
+
+        function expandFen(fen) {
+            return fen.split(' ')[0]
+                .replace(/1/g, ' ')
+                .replace(/2/g, '  ')
+                .replace(/3/g, '   ')
+                .replace(/4/g, '    ')
+                .replace(/5/g, '     ')
+                .replace(/6/g, '      ')
+                .replace(/7/g, '       ')
+                .replace(/8/g, '        ')
+                .replace(/\//g, '');
+        }
+
+        function getChangedSquares(fen1, fen2) {
+            const exp1 = expandFen(fen1);
+            const exp2 = expandFen(fen2);
+            const files = 'abcdefgh';
+            const changes = [];
+            for (let i = 0; i < 64; i++) {
+                if (exp1[i] !== exp2[i]) {
+                    const rank = 8 - Math.floor(i / 8);
+                    const file = files[i % 8];
+                    changes.push(file + rank);
+                }
+            }
+            return changes;
+        }
+
+        // NEW: Function to draw an SVG arrow over the board for the engine's best move
+        function drawArrow(bestMoveUci) {
+            $('.best-move-arrow').remove(); // clear existing
+            if (!bestMoveUci || bestMoveUci.length < 4) return;
+
+            const fromSq = bestMoveUci.substring(0, 2);
+            const toSq = bestMoveUci.substring(2, 4);
+
+            const files = {a:0, b:1, c:2, d:3, e:4, f:5, g:6, h:7};
+            const ranks = {'8':0, '7':1, '6':2, '5':3, '4':4, '3':5, '2':6, '1':7};
+
+            const sqSize = $('#myBoard').width() / 8;
+            
+            const x1 = files[fromSq[0]] * sqSize + sqSize/2;
+            const y1 = ranks[fromSq[1]] * sqSize + sqSize/2;
+            const x2 = files[toSq[0]] * sqSize + sqSize/2;
+            const y2 = ranks[toSq[1]] * sqSize + sqSize/2;
+
+            const svg = `
+            <svg class="best-move-arrow" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:10;">
+                <defs>
+                    <marker id="arrowhead" markerWidth="3.5" markerHeight="3.5" refX="2" refY="1.75" orient="auto">
+                        <polygon points="0 0, 3.5 1.75, 0 3.5" fill="rgba(34, 197, 94, 0.8)" />
+                    </marker>
+                </defs>
+                <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" 
+                      stroke="rgba(34, 197, 94, 0.8)" stroke-width="${sqSize/6}" 
+                      stroke-linecap="round"
+                      marker-end="url(#arrowhead)" />
+            </svg>`;
+            
+            $('#boardContainer').append(svg);
         }
 
         function renderAnalysis(data) {
@@ -279,23 +348,42 @@
             }, 50);
         }
 
-        // NEW: Player Control Logic
         function goToMove(index) {
             if (index < 0 || index >= moveData.length || !board) return;
-            currentMoveIndex = index; // Update global state tracker
+            
+            // NEW: Only animate if moving exactly 1 step (prevents chaotic jumping)
+            const isAdjacentMove = Math.abs(currentMoveIndex - index) === 1;
+            currentMoveIndex = index; 
             const move = moveData[index];
 
-            board.position(move.fen, false);
+            // Update Board with conditional animation
+            board.position(move.fen, isAdjacentMove);
 
+            // Draw best move arrow
+            drawArrow(move.best_move);
+
+            // Clear previous square highlights
+            $('#myBoard .square-55d63').removeClass('highlight-square');
+
+            // Figure out which squares changed to highlight them
+            const prevFen = index === 0 ? START_FEN : moveData[index - 1].fen;
+            const changedSquares = getChangedSquares(prevFen, move.fen);
+            
+            // Apply new highlights
+            changedSquares.forEach(square => {
+                $('#myBoard .square-' + square).addClass('highlight-square');
+            });
+
+            // Handle UI button active states
             $('.ply-btn').removeClass('active');
             $(`#ply-${index}`).addClass('active');
             
-            // Auto-scroll the move list to keep the highlighted move in view
             const moveElement = document.getElementById(`ply-${index}`);
             if (moveElement) {
                 moveElement.scrollIntoView({ behavior: "smooth", block: "nearest" });
             }
 
+            // Update Eval Bar
             let evalVal = parseFloat(move.eval);
             let whitePercent = 50;
 
@@ -318,9 +406,7 @@
         function goToNext() { if(currentMoveIndex < moveData.length - 1) goToMove(currentMoveIndex + 1); }
         function goToLast() { goToMove(moveData.length - 1); }
 
-        // NEW: Keyboard Arrow Controls
         document.addEventListener('keydown', function(e) {
-            // Only trigger if the dashboard is visible
             if (!$('#dashboard').hasClass('hidden')) {
                 if (e.key === 'ArrowLeft') goToPrev();
                 if (e.key === 'ArrowRight') goToNext();
@@ -331,6 +417,8 @@
             if (board) {
                 board.resize();
                 adjustEvalBarHeight();
+                // Re-draw arrow accurately when window size changes
+                if (currentMoveIndex >= 0) drawArrow(moveData[currentMoveIndex].best_move);
             }
         };
     </script>
