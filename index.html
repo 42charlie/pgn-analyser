@@ -7,7 +7,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css">
     <style>
-        #boardContainer { aspect-ratio: 1 / 1; max-width: 550px; width: 100%; }
+        /* Lock the board width to make side-by-side stable */
+        #boardContainer { aspect-ratio: 1 / 1; width: 100%; }
         .text-shadow-sm { text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
         
         .move-row {
@@ -50,6 +51,12 @@
         .badge-Mistake { background-color: #ea580c; }
         .badge-Blunder { background-color: #b91c1c; }
         .badge-Missed { background-color: #7e22ce; }
+
+        /* Custom scrollbar for move list */
+        #moveList::-webkit-scrollbar { width: 6px; }
+        #moveList::-webkit-scrollbar-track { background: #111827; }
+        #moveList::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
+        #moveList::-webkit-scrollbar-thumb:hover { background: #4b5563; }
     </style>
 </head>
 <body class="bg-gray-950 text-gray-200 font-sans p-4 md:p-8">
@@ -79,24 +86,35 @@
             </div>
         </header>
 
-        <main id="dashboard" class="hidden grid grid-cols-1 lg:grid-cols-[2fr,3fr] gap-6 items-start">
+        <main id="dashboard" class="hidden flex flex-col md:flex-row gap-6 items-start">
             
-            <div class="lg:sticky lg:top-8 flex gap-3 bg-gray-900 border border-gray-800 p-3 rounded-xl shadow-lg">
-                <div class="w-7 bg-gray-800 rounded overflow-hidden flex flex-col justify-between border border-gray-700 relative h-full min-h-[300px]" id="evalBarContainer">
-                    <div id="evalBarBlack" class="w-full bg-gray-950 transition-all duration-300 ease-out" style="height: 50%;"></div>
-                    <div id="evalBarLabel" class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-shadow-sm mix-blend-difference text-white pointer-events-none z-10">0.0</div>
-                    <div id="evalBarWhite" class="w-full bg-white transition-all duration-300 ease-out" style="height: 50%;"></div>
+            <div class="w-full md:w-[500px] shrink-0 bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-lg flex flex-col gap-4 sticky top-8">
+                
+                <div class="flex gap-3">
+                    <div class="w-7 bg-gray-800 rounded overflow-hidden flex flex-col justify-between border border-gray-700 relative h-full min-h-[300px]" id="evalBarContainer">
+                        <div id="evalBarBlack" class="w-full bg-gray-950 transition-all duration-300 ease-out" style="height: 50%;"></div>
+                        <div id="evalBarLabel" class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-shadow-sm mix-blend-difference text-white pointer-events-none z-10">0.0</div>
+                        <div id="evalBarWhite" class="w-full bg-white transition-all duration-300 ease-out" style="height: 50%;"></div>
+                    </div>
+                    
+                    <div id="boardContainer">
+                        <div id="myBoard" class="w-full h-full"></div>
+                    </div>
                 </div>
-                <div id="boardContainer" class="flex-1">
-                    <div id="myBoard" class="w-full h-full"></div>
+
+                <div class="flex justify-center items-center gap-2 mt-2 bg-gray-950 rounded-lg p-2 border border-gray-800">
+                    <button onclick="goToStart()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold" title="Start">|&lt;</button>
+                    <button onclick="goToPrev()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold" title="Previous (Left Arrow)">&lt;</button>
+                    <button onclick="goToNext()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold" title="Next (Right Arrow)">&gt;</button>
+                    <button onclick="goToLast()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold" title="Last">&gt;|</button>
                 </div>
             </div>
 
-            <div class="bg-gray-900 border border-gray-800 rounded-xl shadow-lg overflow-hidden">
-                <div class="px-5 py-3 border-b border-gray-800 bg-gray-900">
+            <div class="flex-1 w-full bg-gray-900 border border-gray-800 rounded-xl shadow-lg overflow-hidden flex flex-col h-[600px]">
+                <div class="px-5 py-3 border-b border-gray-800 bg-gray-900 shrink-0">
                     <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">Analysis Walkthrough</h3>
                 </div>
-                <div id="moveList" class="font-mono text-sm max-h-[600px] overflow-y-auto pb-4">
+                <div id="moveList" class="flex-1 font-mono text-sm overflow-y-auto pb-4">
                     </div>
             </div>
 
@@ -110,9 +128,9 @@
         const API_URL = "http://127.0.0.1:8000";
         let moveData = [];
         let board = null;
+        let currentMoveIndex = -1; // NEW: Track currently viewed move
 
         function initBoard() {
-            // Reverted to the reliable original CDN you confirmed worked
             const cfg = {
                 position: 'start',
                 draggable: false,
@@ -129,6 +147,7 @@
 
         function resetUI() {
             moveData = [];
+            currentMoveIndex = -1;
             $('#dashboard, #topSummary').addClass('hidden');
             $('#inputArea').removeClass('hidden');
             $('#pgnInput').val('');
@@ -203,12 +222,9 @@
             document.getElementById("whiteAcc").innerText = data.summary.white_accuracy;
             document.getElementById("blackAcc").innerText = data.summary.black_accuracy;
             
-            // FIX: Unhide the dashboard completely BEFORE drawing the board
             document.getElementById("dashboard").classList.remove("hidden");
             
-            // Wait 50 milliseconds for the browser to apply the unhide, giving the container its true width.
             setTimeout(() => {
-                // Initialize board now that it is > 0 pixels wide
                 if (!board) {
                     initBoard();
                 } else {
@@ -263,14 +279,22 @@
             }, 50);
         }
 
+        // NEW: Player Control Logic
         function goToMove(index) {
             if (index < 0 || index >= moveData.length || !board) return;
+            currentMoveIndex = index; // Update global state tracker
             const move = moveData[index];
 
             board.position(move.fen, false);
 
             $('.ply-btn').removeClass('active');
             $(`#ply-${index}`).addClass('active');
+            
+            // Auto-scroll the move list to keep the highlighted move in view
+            const moveElement = document.getElementById(`ply-${index}`);
+            if (moveElement) {
+                moveElement.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
 
             let evalVal = parseFloat(move.eval);
             let whitePercent = 50;
@@ -289,7 +313,20 @@
             document.getElementById("evalBarBlack").style.height = `${100 - whitePercent}%`;
         }
 
-        // Keep board sized correctly if you resize your browser window
+        function goToStart() { goToMove(0); }
+        function goToPrev() { if(currentMoveIndex > 0) goToMove(currentMoveIndex - 1); }
+        function goToNext() { if(currentMoveIndex < moveData.length - 1) goToMove(currentMoveIndex + 1); }
+        function goToLast() { goToMove(moveData.length - 1); }
+
+        // NEW: Keyboard Arrow Controls
+        document.addEventListener('keydown', function(e) {
+            // Only trigger if the dashboard is visible
+            if (!$('#dashboard').hasClass('hidden')) {
+                if (e.key === 'ArrowLeft') goToPrev();
+                if (e.key === 'ArrowRight') goToNext();
+            }
+        });
+
         window.onresize = () => {
             if (board) {
                 board.resize();
