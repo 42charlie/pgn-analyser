@@ -53,6 +53,22 @@ async def run_analysis(game_id: str, pgn_text: str):
     moves_to_analyze = list(game.mainline())
     analyzed_moves = []
     
+    # --- ADDED: TIME CONTROL PARSER ---
+    base_time = None
+    increment = 0
+    tc = game.headers.get("TimeControl", "")
+    if "+" in tc:
+        try:
+            base_time = int(tc.split("+")[0])
+            increment = int(tc.split("+")[1])
+        except ValueError:
+            pass
+    elif tc.isdigit():
+        base_time = int(tc)
+
+    # Track the running clock for both players
+    last_clock = {chess.WHITE: base_time, chess.BLACK: base_time}
+    
     try:
         transport, engine = await chess.engine.popen_uci(STOCKFISH_PATH)
         # Give it 2 or 4 threads to make it vastly faster, and 64MB of RAM
@@ -70,14 +86,19 @@ async def run_analysis(game_id: str, pgn_text: str):
             played_move = node.move
             san_move = node.san()
 
-            # --- CALCULATE PLAYER'S CLOCK TIME ---
+            # --- CALCULATE REAL PLAYER THINKING TIME ---
             time_taken = None
             current_clock = node.clock()
+            
             if current_clock is not None:
-                prev_node = node.parent
-                if prev_node and prev_node.parent and prev_node.parent.clock() is not None:
-                    prev_clock = prev_node.parent.clock()
-                    time_taken = max(0.1, prev_clock - current_clock)
+                if last_clock[turn] is not None:
+                    # Time spent = Old Clock - New Clock + Increment
+                    time_taken = last_clock[turn] - current_clock + increment
+                    # Prevent negative display if a platform skips increment on move 1
+                    time_taken = max(0.1, time_taken) 
+                
+                # Update the running clock tracker
+                last_clock[turn] = current_clock
 
             # Set a strict depth limit (12 to 14 is the sweet spot for fast, human-readable analysis)
             depth_limit = chess.engine.Limit(depth=14)
