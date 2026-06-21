@@ -1,0 +1,137 @@
+import asyncio
+import io
+import math
+import chess
+import chess.engine
+import chess.pgn
+from fastapi import FastAPI, BackgroundTasks, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Update to your local path
+STOCKFISH_PATH = "/usr/games/stockfish" 
+analysis_results = {}
+
+class PgnRequest(BaseModel):
+    pgn: str
+
+def calculate_accuracy(cp_loss: float) -> float:
+    return round(100 * math.exp(-0.005 * cp_loss), 1)
+
+def classify_move(cp_loss: float, prev_val: float, after_val: float, is_white: bool) -> str:
+    if is_white and prev_val > 400 and after_val > 350: return "Best"
+    if not is_white and prev_val < -400 and after_val < -350: return "Best"
+    if cp_loss <= 0: return "Best"
+    elif cp_loss <= 20: return "Excellent"
+    elif cp_loss <= 50: return "Good"
+    elif cp_loss <= 100: return "Inaccuracy"
+    elif cp_loss <= 300: return "Mistake"
+    else:
+        if is_white and prev_val > 300 and after_val < 150: return "Missed Win"
+        if not is_white and prev_val < -300 and after_val > -150: return "Missed Win"
+        return "Blunder"
+
+async def run_analysis(game_id: str, pgn_text: str):
+    analysis_results[game_id] = {"status": "processing", "moves": [], "summary": {}}
+    
+    pgn_io = io.StringIO(pgn_text)
+    game = chess.pgn.read_game(pgn_io)
+    if not game:
+        analysis_results[game_id] = {"status": "failed", "error": "Invalid PGN"}
+        return
+
+    board = game.board()
+    moves_to_analyze = list(game.mainline())
+    analyzed_moves = []
+    
+    try:
+        transport, engine = await chess.engine.popen_uci(STOCKFISH_PATH)
+        await engine.configure({"Hash": 64}) 
+    except Exception as e:
+        analysis_results[game_id] = {"status": "failed", "error": f"Stockfish error: {str(e)}"}
+        return
+
+    try:
+        white_accuracies = []
+        black_accuracies = []
+
+        for index, node in enumerate(moves_to_analyze):
+            turn = board.turn 
+            played_move = node.move
+            san_move = node.san()
+
+            # --- CALCULATE PLAYER'S CLOCK TIME ---
+            time_taken = None
+            current_clock = node.clock()
+            if current_clock is not None:
+                prev_node = node.parent
+                if prev_node and prev_node.parent and prev_node.parent.clock() is not None:
+                    prev_clock = prev_node.parent.clock()
+                    time_taken = max(0.1, prev_clock - current_clock)
+
+            # 1. Eval before
+            info_before = await engine.analyse(board, chess.engine.Limit(depth=18))
+            val_before = info_before["score"].white().score(mate_score=10000)
+
+            # 2. Eval after
+            board.push(played_move)
+            info_after = await engine.analyse(board, chess.engine.Limit(depth=18))
+            val_after = info_after["score"].white().score(mate_score=10000)
+
+            # 3. Stats
+            if turn == chess.WHITE:
+                cp_loss = max(0, val_before - val_after)
+                white_accuracies.append(calculate_accuracy(cp_loss))
+            else:
+                cp_loss = max(0, val_after - val_before)
+                black_accuracies.append(calculate_accuracy(cp_loss))
+
+            analyzed_moves.append({
+                "ply": index + 1,
+                "san": san_move,
+                "turn": "white" if turn == chess.WHITE else "black",
+                "fen": board.fen(),
+                "eval": val_after / 100.0 if abs(val_after) < 5000 else f"M{int(math.copysign(1, val_after) * (10000 - abs(val_after)))}",
+                "classification": classify_move(cp_loss, val_before, val_after, turn),
+                "time_taken": time_taken
+            })
+
+        analysis_results[game_id] = {
+            "status": "completed",
+            "summary": {
+                "white_accuracy": round(sum(white_accuracies) / len(white_accuracies), 1) if white_accuracies else 100,
+                "black_accuracy": round(sum(black_accuracies) / len(black_accuracies), 1) if black_accuracies else 100,
+            },
+            "moves": analyzed_moves
+        }
+
+    except Exception as e:
+        analysis_results[game_id] = {"status": "failed", "error": str(e)}
+    finally:
+        await engine.quit()
+
+@app.post("/analyze")
+async def start_analysis(payload: PgnRequest, background_tasks: BackgroundTasks):
+    import uuid
+    game_id = str(uuid.uuid4())[:8]
+    background_tasks.add_task(run_analysis, game_id, payload.pgn)
+    return {"game_id": game_id, "status": "queued"}
+
+@app.get("/results/{game_id}")
+async def get_results(game_id: str):
+    if game_id not in analysis_results:
+        raise HTTPException(status_code=404, detail="Analysis ID not found")
+    return analysis_results[game_id]
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=8000)

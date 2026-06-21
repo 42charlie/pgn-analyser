@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimal Chess Review</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css">
+    <style>
+        #boardContainer { aspect-ratio: 1 / 1; max-width: 550px; width: 100%; }
+        .text-shadow-sm { text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+        
+        .move-row {
+            display: grid;
+            grid-template-columns: 30px 1fr 1fr;
+            gap: 8px;
+            align-items: center;
+            border-bottom: 1px solid #1f2937;
+            padding: 4px 8px;
+        }
+        .move-row:hover { background-color: #111827; }
+        
+        .ply-btn {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 8px;
+            border-radius: 4px;
+            background: transparent;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-align: left;
+        }
+        .ply-btn:hover { background-color: #374151; }
+        .ply-btn.active { background-color: #1f2937; border-color: #059669; }
+        
+        .badge {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            color: white;
+            letter-spacing: -0.5px;
+        }
+        .badge-Best { display: none; } 
+        .badge-Excellent { background-color: #0f766e; }
+        .badge-Good { background-color: #0369a1; }
+        .badge-Inaccuracy { background-color: #f59e0b; color: #111827; }
+        .badge-Mistake { background-color: #ea580c; }
+        .badge-Blunder { background-color: #b91c1c; }
+        .badge-Missed { background-color: #7e22ce; }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-200 font-sans p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto space-y-6">
+        
+        <header id="headerSection" class="bg-gray-900 border border-gray-800 rounded-xl p-5 shadow-xl transition-all duration-300">
+            <div class="flex justify-between items-center gap-4 mb-4">
+                <h1 class="text-xl font-bold flex items-center gap-2">
+                    <span class="text-emerald-400">♟️</span> Local Engine Review
+                </h1>
+                
+                <div id="topSummary" class="hidden flex items-center gap-3 text-sm font-medium">
+                    <span id="statusMessage" class="text-amber-400"></span>
+                    <span class="bg-white text-gray-950 px-3 py-1 rounded-full text-xs font-bold">White: <span id="whiteAcc">0</span>%</span>
+                    <span class="bg-gray-800 text-white border border-gray-700 px-3 py-1 rounded-full text-xs font-bold">Black: <span id="blackAcc">0</span>%</span>
+                    <button onclick="resetUI()" class="text-xs text-gray-500 hover:text-emerald-400 ml-2 cursor-pointer">New Analysis</button>
+                </div>
+            </div>
+
+            <div id="inputArea">
+                <textarea id="pgnInput" class="w-full h-28 p-3 bg-gray-800 text-sm text-gray-100 rounded-lg border border-gray-700 focus:ring-1 focus:ring-emerald-500 outline-none resize-none" placeholder="Paste game PGN here..."></textarea>
+                <div class="flex items-center gap-4 mt-3">
+                    <button id="submitBtn" onclick="submitGame()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold py-2 px-5 rounded-lg transition cursor-pointer">Analyze Game</button>
+                    <span id="initialStatus" class="text-sm text-gray-500"></span>
+                </div>
+            </div>
+        </header>
+
+        <main id="dashboard" class="hidden grid grid-cols-1 lg:grid-cols-[2fr,3fr] gap-6 items-start">
+            
+            <div class="lg:sticky lg:top-8 flex gap-3 bg-gray-900 border border-gray-800 p-3 rounded-xl shadow-lg">
+                <div class="w-7 bg-gray-800 rounded overflow-hidden flex flex-col justify-between border border-gray-700 relative h-full min-h-[300px]" id="evalBarContainer">
+                    <div id="evalBarBlack" class="w-full bg-gray-950 transition-all duration-300 ease-out" style="height: 50%;"></div>
+                    <div id="evalBarLabel" class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-shadow-sm mix-blend-difference text-white pointer-events-none z-10">0.0</div>
+                    <div id="evalBarWhite" class="w-full bg-white transition-all duration-300 ease-out" style="height: 50%;"></div>
+                </div>
+                <div id="boardContainer" class="flex-1">
+                    <div id="myBoard" class="w-full h-full"></div>
+                </div>
+            </div>
+
+            <div class="bg-gray-900 border border-gray-800 rounded-xl shadow-lg overflow-hidden">
+                <div class="px-5 py-3 border-b border-gray-800 bg-gray-900">
+                    <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">Analysis Walkthrough</h3>
+                </div>
+                <div id="moveList" class="font-mono text-sm max-h-[600px] overflow-y-auto pb-4">
+                    </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.js"></script>
+    
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+        let moveData = [];
+        let board = null;
+
+        function initBoard() {
+            // Reverted to the reliable original CDN you confirmed worked
+            const cfg = {
+                position: 'start',
+                draggable: false,
+                pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+            };
+            board = ChessBoard('myBoard', cfg);
+            adjustEvalBarHeight();
+        }
+
+        function adjustEvalBarHeight() {
+            const boardHeight = $('#myBoard').height();
+            if(boardHeight > 0) $('#evalBarContainer').height(boardHeight);
+        }
+
+        function resetUI() {
+            moveData = [];
+            $('#dashboard, #topSummary').addClass('hidden');
+            $('#inputArea').removeClass('hidden');
+            $('#pgnInput').val('');
+            $('#initialStatus').text(''); 
+            $('#statusMessage').text('');
+            if (board) {
+                board.start();
+            }
+        }
+
+        async function submitGame() {
+            const pgn = document.getElementById("pgnInput").value.trim();
+            if(!pgn) return;
+
+            $('#inputArea').addClass('hidden');
+            $('#topSummary').removeClass('hidden');
+            document.getElementById("statusMessage").innerText = "Connecting to Engine...";
+            
+            try {
+                const response = await fetch(`${API_URL}/analyze`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ pgn: pgn })
+                });
+                const data = await response.json();
+                pollResults(data.game_id);
+            } catch (err) {
+                document.getElementById("statusMessage").innerText = "Error: Backend unavailable.";
+                $('#inputArea').removeClass('hidden'); 
+            }
+        }
+
+        function pollResults(gameId) {
+            const interval = setInterval(async () => {
+                try {
+                    const response = await fetch(`${API_URL}/results/${gameId}`);
+                    const data = await response.json();
+
+                    if (data.status === "completed") {
+                        clearInterval(interval);
+                        document.getElementById("statusMessage").innerText = "Analysis Complete";
+                        renderAnalysis(data);
+                    } else if (data.status === "failed") {
+                        clearInterval(interval);
+                        document.getElementById("statusMessage").innerText = `Failed: ${data.error}`;
+                        $('#inputArea').removeClass('hidden');
+                    } else {
+                        document.getElementById("statusMessage").innerText = "Stockfish is thinking...";
+                    }
+                } catch (e) {
+                    clearInterval(interval);
+                    document.getElementById("statusMessage").innerText = "Connection lost.";
+                }
+            }, 1500);
+        }
+
+        const getBadgeHtml = (classification) => {
+            if (!classification || classification === "Best") return ''; 
+            const classMap = {"Missed Win": "Missed"};
+            const name = classMap[classification] || classification;
+            return `<span class="badge badge-${name}">${name}</span>`;
+        }
+
+        const getTimeHtml = (seconds) => {
+            if (typeof seconds !== 'number' || isNaN(seconds)) return '';
+            return `<span style="font-size:10px; color:#6b7280;">${seconds.toFixed(1)}s</span>`;
+        }
+
+        function renderAnalysis(data) {
+            moveData = data.moves;
+            
+            document.getElementById("whiteAcc").innerText = data.summary.white_accuracy;
+            document.getElementById("blackAcc").innerText = data.summary.black_accuracy;
+            
+            // FIX: Unhide the dashboard completely BEFORE drawing the board
+            document.getElementById("dashboard").classList.remove("hidden");
+            
+            // Wait 50 milliseconds for the browser to apply the unhide, giving the container its true width.
+            setTimeout(() => {
+                // Initialize board now that it is > 0 pixels wide
+                if (!board) {
+                    initBoard();
+                } else {
+                    board.resize(); 
+                }
+
+                const moveListDiv = document.getElementById("moveList");
+                moveListDiv.innerHTML = "";
+
+                const turns = [];
+                for (let i = 0; i < moveData.length; i += 2) {
+                    turns.push({
+                        number: Math.floor(i / 2) + 1,
+                        whitePly: moveData[i],
+                        whiteIdx: i,
+                        blackPly: moveData[i+1],
+                        blackIdx: i+1
+                    });
+                }
+
+                turns.forEach((turn) => {
+                    const w = turn.whitePly;
+                    const b = turn.blackPly;
+
+                    let turnHtml = `
+                        <div class="move-row">
+                            <div style="color: #6b7280; font-size: 11px; font-weight: bold; text-align: right;">${turn.number}.</div>
+                            
+                            <div onclick="goToMove(${turn.whiteIdx})" id="ply-${turn.whiteIdx}" class="ply-btn">
+                                <span style="font-weight: bold; color: #f3f4f6;">${w.san}</span>
+                                <div style="display:flex; align-items:center; gap:6px;">
+                                    ${getBadgeHtml(w.classification)}
+                                    ${getTimeHtml(w.time_taken)}
+                                </div>
+                            </div>
+                            
+                            ${b ? `
+                            <div onclick="goToMove(${turn.blackIdx})" id="ply-${turn.blackIdx}" class="ply-btn">
+                                <span style="font-weight: bold; color: #9ca3af;">${b.san}</span>
+                                <div style="display:flex; align-items:center; gap:6px;">
+                                    ${getBadgeHtml(b.classification)}
+                                    ${getTimeHtml(b.time_taken)}
+                                </div>
+                            </div>
+                            ` : '<div></div>'}
+                        </div>
+                    `;
+                    moveListDiv.insertAdjacentHTML('beforeend', turnHtml);
+                });
+
+                goToMove(moveData.length - 1);
+            }, 50);
+        }
+
+        function goToMove(index) {
+            if (index < 0 || index >= moveData.length || !board) return;
+            const move = moveData[index];
+
+            board.position(move.fen, false);
+
+            $('.ply-btn').removeClass('active');
+            $(`#ply-${index}`).addClass('active');
+
+            let evalVal = parseFloat(move.eval);
+            let whitePercent = 50;
+
+            if (isNaN(evalVal)) { 
+                whitePercent = move.eval.includes("-") ? 0 : 100;
+                document.getElementById("evalBarLabel").innerText = move.eval;
+            } else {
+                whitePercent = 50 + (evalVal * 10);
+                whitePercent = Math.max(5, Math.min(95, whitePercent)); 
+                const sign = evalVal > 0 ? '+' : '';
+                document.getElementById("evalBarLabel").innerText = `${sign}${evalVal.toFixed(1)}`;
+            }
+
+            document.getElementById("evalBarWhite").style.height = `${whitePercent}%`;
+            document.getElementById("evalBarBlack").style.height = `${100 - whitePercent}%`;
+        }
+
+        // Keep board sized correctly if you resize your browser window
+        window.onresize = () => {
+            if (board) {
+                board.resize();
+                adjustEvalBarHeight();
+            }
+        };
+    </script>
+</body>
+</html>
