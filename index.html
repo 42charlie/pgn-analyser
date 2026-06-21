@@ -7,6 +7,9 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css">
     <style>
+        .piece-417db {
+            z-index: 10 !important;
+        }
         /* Lock the board width and make it relative for our absolute SVG arrow */
         #boardContainer { aspect-ratio: 1 / 1; width: 100%; position: relative; }
         .text-shadow-sm { text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
@@ -270,7 +273,7 @@
             const y2 = ranks[toSq[1]] * sqSize + sqSize/2;
 
             const svg = `
-            <svg class="best-move-arrow" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:10;">
+            <svg class="best-move-arrow" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:1;">
                 <defs>
                     <marker id="arrowhead" markerWidth="3.5" markerHeight="3.5" refX="2" refY="1.75" orient="auto">
                         <polygon points="0 0, 3.5 1.75, 0 3.5" fill="rgba(34, 197, 94, 0.8)" />
@@ -359,8 +362,12 @@
             // Update Board with conditional animation
             board.position(move.fen, isAdjacentMove);
 
-            // Draw best move arrow
-            drawArrow(move.best_move);
+            // NEW: Only draw the best move arrow if the played move was sub-optimal
+            $('.best-move-arrow').remove(); // Always clear previous arrow
+            const triggerClasses = ["Inaccuracy", "Mistake", "Blunder", "Missed Win"];
+            if (triggerClasses.includes(move.classification)) {
+                drawArrow(move.best_move);
+            }
 
             // Clear previous square highlights
             $('#myBoard .square-55d63').removeClass('highlight-square');

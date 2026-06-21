@@ -55,7 +55,8 @@ async def run_analysis(game_id: str, pgn_text: str):
     
     try:
         transport, engine = await chess.engine.popen_uci(STOCKFISH_PATH)
-        await engine.configure({"Hash": 64}) 
+        # Give it 2 or 4 threads to make it vastly faster, and 64MB of RAM
+        await engine.configure({"Threads": 2, "Hash": 64})
     except Exception as e:
         analysis_results[game_id] = {"status": "failed", "error": f"Stockfish error: {str(e)}"}
         return
@@ -78,13 +79,17 @@ async def run_analysis(game_id: str, pgn_text: str):
                     prev_clock = prev_node.parent.clock()
                     time_taken = max(0.1, prev_clock - current_clock)
 
+            # Set a strict depth limit (12 to 14 is the sweet spot for fast, human-readable analysis)
+            depth_limit = chess.engine.Limit(depth=14)
+
             # 1. Eval before
-            info_before = await engine.analyse(board, chess.engine.Limit(depth=18))
+            info_before = await engine.analyse(board, depth_limit)
+            best_move = info_before.get("pv", [None])[0]
             val_before = info_before["score"].white().score(mate_score=10000)
 
-            # 2. Eval after
+            # 2. Push move and re-analyze
             board.push(played_move)
-            info_after = await engine.analyse(board, chess.engine.Limit(depth=18))
+            info_after = await engine.analyse(board, depth_limit)
             val_after = info_after["score"].white().score(mate_score=10000)
 
             # 3. Stats
@@ -100,6 +105,7 @@ async def run_analysis(game_id: str, pgn_text: str):
                 "san": san_move,
                 "turn": "white" if turn == chess.WHITE else "black",
                 "fen": board.fen(),
+                "best_move": best_move.uci() if best_move else "", # <--- ADD THIS LINE BACK
                 "eval": val_after / 100.0 if abs(val_after) < 5000 else f"M{int(math.copysign(1, val_after) * (10000 - abs(val_after)))}",
                 "classification": classify_move(cp_loss, val_before, val_after, turn),
                 "time_taken": time_taken
