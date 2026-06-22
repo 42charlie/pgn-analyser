@@ -100,7 +100,7 @@
 
         <main id="dashboard" class="hidden flex flex-col gap-4 items-start w-full">
             
-            <div class="flex flex-col md:flex-row gap-6 w-full">
+            <div class="flex flex-col sm:flex-row gap-4 w-full items-stretch justify-center">
                 
                 <div class="w-full md:w-[700px] shrink-0 bg-gray-900 border border-gray-800 rounded-xl shadow-lg flex flex-col overflow-hidden">
                     
@@ -121,8 +121,9 @@
                         </div>
                     </div>
 
-                    <div class="flex justify-center items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0">
-                        <button onclick="flipBoard()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold w-full" title="Flip Board">🔄 Flip Board</button>
+                    <div class="flex justify-center items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0 gap-2">
+                        <button onclick="flipBoard()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Flip Board">Flip Board</button>
+                        <button id="copyFenBtn" onclick="copyCurrentFen()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Copy Current FEN">Copy FEN</button>
                     </div>
                 </div>
 
@@ -198,6 +199,27 @@
             if(boardHeight > 0) $('#evalBarContainer').height(boardHeight);
         }
 
+        function copyCurrentFen() {
+            // Fallback to START_FEN if no move is reviewed yet
+            const fen = (currentMoveIndex >= 0 && moveData[currentMoveIndex]) ? moveData[currentMoveIndex].fen : START_FEN;
+            
+            navigator.clipboard.writeText(fen).then(() => {
+                const btn = document.getElementById('copyFenBtn');
+                const oldText = btn.innerHTML;
+                
+                // Slick temporary button state feedback
+                btn.innerHTML = '✓ Copied!';
+                btn.classList.add('text-emerald-400');
+                
+                setTimeout(() => {
+                    btn.innerHTML = oldText;
+                    btn.classList.remove('text-emerald-400');
+                }, 1200);
+            }).catch(err => {
+                console.error("Failed to copy FEN: ", err);
+            });
+        }
+        
         function flipBoard() {
             if (board) {
                 board.flip();
@@ -267,7 +289,8 @@
             if (typeof seconds !== 'number' || isNaN(seconds)) {
                 return `<div style="width:14px; height:14px; flex-shrink:0;"></div>`;
             }
-            let percent = Math.min(100, Math.max(0, (seconds / maxTime) * 100));
+            //hardcode 60 seconds instead of maxTime to make the full pie represent 1-min
+            let percent = Math.min(100, Math.max(0, (seconds / 60) * 100));
             if (seconds > 0 && percent < 4) percent = 4; 
             const gradient = `conic-gradient(#9ca3af ${percent}%, #1f2937 0)`;
             const tooltip = `Time taken: ${formatTime(seconds)}`;
@@ -546,7 +569,9 @@
                 // If at the end, jump to start before playing
                 if (currentMoveIndex >= moveData.length - 1) goToMove(0);
                 
-                btn.innerHTML = '<iconify-icon icon="material-symbols:pause" width="40" height="40"></iconify-icon>';
+                const icon = btn.querySelector('iconify-icon');
+                // Change the icon
+                icon.icon = 'material-symbols:pause';
                 btn.title = "Pause";
                 
                 autoPlayInterval = setInterval(() => {
@@ -565,7 +590,9 @@
                 autoPlayInterval = null;
                 const btn = document.getElementById('playPauseBtn');
                 if(btn) {
-                    btn.innerHTML = '<iconify-icon icon="material-symbols:play-arrow" width="40" height="40"></iconify-icon>';
+                    const icon = btn.querySelector('iconify-icon');
+                    // Change the icon
+                    icon.icon = 'material-symbols:play-arrow';
                     btn.title = "Auto-Play";
                 }
             }
