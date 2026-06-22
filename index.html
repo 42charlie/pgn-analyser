@@ -4,12 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minimal Chess Review</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Chessboard.js CSS -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css">
+    <!-- Chart.js for Evaluation Graph -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
     <style>
         .piece-417db { z-index: 10 !important; }
+        /* Lock the board width and make it relative for our absolute SVG arrow */
         #boardContainer { aspect-ratio: 1 / 1; width: 100%; position: relative; }
         .text-shadow-sm { text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
         
@@ -48,11 +52,14 @@
             letter-spacing: -0.5px;
         }
         
-        .badge-Best, .badge-Excellent, .badge-Good { display: none; }
+        /* Filtered Badges */
+        .badge-Best, .badge-Excellent, .badge-Good { display: none; } 
+        .badge-Brilliant { background-color: #06b6d4; color: #ffffff; } 
+        .badge-Great { background-color: #3b82f6; color: #ffffff; }     
         .badge-Inaccuracy { background-color: #eab308; color: #111827; }
         .badge-Mistake { background-color: #f97316; color: #ffffff; }   
         .badge-Blunder { background-color: #ef4444; color: #ffffff; }   
-        .badge-Missed { background-color: #db2777; color: #ffffff; } 
+        .badge-Missed { background-color: #db2777; color: #ffffff; }    
 
         #moveList::-webkit-scrollbar { width: 6px; }
         #moveList::-webkit-scrollbar-track { background: #111827; }
@@ -76,6 +83,7 @@
 
     <div class="max-w-7xl mx-auto space-y-4">
         
+        <!-- INITIAL HEADER (Hidden after submission) -->
         <header id="headerSection" class="bg-gray-900 border border-gray-800 rounded-xl p-5 shadow-xl transition-all duration-300">
             <div class="flex justify-between items-center gap-4 mb-4">
                 <h1 class="text-xl font-bold flex items-center gap-2">
@@ -92,49 +100,70 @@
             </div>
         </header>
 
+        <!-- MAIN DASHBOARD -->
         <main id="dashboard" class="hidden flex flex-col gap-4 items-start w-full">
             
-            <div class="w-full flex justify-between items-center bg-gray-900 border border-gray-800 p-3 rounded-xl shadow-lg">
-                <div class="flex gap-4 items-center">
-                    <span class="font-bold text-gray-400 flex items-center gap-2"><span class="text-emerald-400">♟️</span> Game Analysis</span>
-                    <span class="bg-white text-gray-950 px-3 py-1 rounded-full text-xs font-bold">White: <span id="whiteAcc">0</span>%</span>
-                    <span class="bg-gray-800 text-white border border-gray-700 px-3 py-1 rounded-full text-xs font-bold">Black: <span id="blackAcc">0</span>%</span>
-                </div>
-                <button onclick="resetUI()" class="text-xs font-bold text-gray-500 hover:text-emerald-400 cursor-pointer transition">← New Analysis</button>
-            </div>
-
             <div class="flex flex-col md:flex-row gap-6 w-full">
-                <div class="w-full md:w-[700px] shrink-0 bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-lg flex flex-col gap-4">
-                    <div class="flex gap-3">
-                        <div class="w-7 bg-gray-800 rounded overflow-hidden flex flex-col justify-between border border-gray-700 relative h-full min-h-[300px]" id="evalBarContainer">
-                            <div id="evalBarBlack" class="w-full bg-gray-950 transition-all duration-300 ease-out" style="height: 50%;"></div>
-                            <div id="evalBarLabel" class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-shadow-sm mix-blend-difference text-white pointer-events-none z-10">0.0</div>
-                            <div id="evalBarWhite" class="w-full bg-white transition-all duration-300 ease-out" style="height: 50%;"></div>
+                
+                <!-- LEFT COLUMN: Board & Eval -->
+                <div class="w-full md:w-[700px] shrink-0 bg-gray-900 border border-gray-800 rounded-xl shadow-lg flex flex-col overflow-hidden">
+                    
+                    <!-- Board Area -->
+                    <div class="p-4 flex gap-3">
+                        
+                        <!-- NEW: Eval & Material Wrapper -->
+                        <div class="w-7 flex flex-col gap-2 shrink-0">
+                            <!-- Advantage Square (1:1 with width, sits right on top) -->
+                            <div id="materialBadge" class="w-7 h-7 rounded flex items-center justify-center text-[10px] font-bold bg-gray-700 text-gray-300 shadow-md">0</div>
+                            
+                            <!-- Eval Bar (Takes up remaining ~95% height) -->
+                            <div class="w-full bg-gray-800 rounded overflow-hidden flex flex-col justify-between border border-gray-700 relative flex-1" id="evalBarContainer">
+                                <div id="evalBarBlack" class="w-full bg-gray-950 transition-all duration-300 ease-out" style="height: 50%;"></div>
+                                <div id="evalBarLabel" class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-shadow-sm mix-blend-difference text-white pointer-events-none z-10">0.0</div>
+                                <div id="evalBarWhite" class="w-full bg-white transition-all duration-300 ease-out" style="height: 50%;"></div>
+                            </div>
                         </div>
-                        <div id="boardContainer">
+
+                        <!-- Board -->
+                        <div id="boardContainer" class="flex-1 relative aspect-square">
                             <div id="myBoard" class="w-full h-full"></div>
                         </div>
                     </div>
+
+                    <!-- Bottom Board Banner: Exclusively for Flip Board -->
+                    <div class="flex justify-center items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0">
+                        <button onclick="flipBoard()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold w-full" title="Flip Board">🔄 Flip Board</button>
+                    </div>
                 </div>
 
-                <div class="flex-1 w-full max-w-[750px] bg-gray-900 border border-gray-800 rounded-xl shadow-lg overflow-hidden flex flex-col h-[630px]">
-                    <div class="px-5 py-3 border-b border-gray-800 bg-gray-900 shrink-0 flex justify-between items-center">
-                        <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">Analysis Walkthrough</h3>
-                    </div>
+                <!-- RIGHT COLUMN: Graph & Move List -->
+                <!-- FIXED SCROLLING: Added explicit h-[650px] so the column doesn't stretch infinitely -->
+                <div class="flex-1 w-full max-w-[750px] flex flex-col gap-4 h-[720px]">
                     
-                    <div id="moveList" class="flex-1 font-mono text-sm overflow-y-auto pb-2"></div>
-
-                    <div class="flex justify-between items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0">
-                        <button onclick="goToStart()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="First Move">|&lt;</button>
-                        <button onclick="goToPrev()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Previous Move">&lt;</button>
-                        <button onclick="goToNext()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Next Move">&gt;</button>
-                        <button onclick="goToLast()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Last Move">&gt;|</button>
+                    <!-- EVALUATION GRAPH -->
+                    <div class="w-full bg-gray-900 border border-gray-800 p-2 px-4 rounded-xl shadow-lg h-[110px] shrink-0 relative">
+                        <canvas id="evalChart"></canvas>
                     </div>
-                </div>
-            </div>
 
-            <div class="w-full bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-lg h-[160px] relative">
-                <canvas id="evalChart"></canvas>
+                    <!-- MOVE LIST -->
+                    <div class="flex-1 bg-gray-900 border border-gray-800 rounded-xl shadow-lg flex flex-col min-h-0 overflow-hidden">
+                        <div class="px-5 py-3 border-b border-gray-800 bg-gray-900 shrink-0 flex justify-between items-center gap-4">
+                            <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">Analysis Walkthrough</h3>
+                            <span id="openingName" class="text-xs font-bold text-emerald-500/70 uppercase tracking-wider truncate text-right"></span>
+                        </div>
+                        
+                        <!-- min-h-0 is the flexbox magic that allows overflow-y-auto to work properly here -->
+                        <div id="moveList" class="flex-1 min-h-0 overflow-y-auto pb-2 font-mono text-sm"></div>
+
+                        <div class="flex justify-between items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0">
+                            <button onclick="goToStart()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="First Move">|&lt;</button>
+                            <button onclick="goToPrev()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Previous Move">&lt;</button>
+                            <button onclick="goToNext()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Next Move">&gt;</button>
+                            <button onclick="goToLast()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Last Move">&gt;|</button>
+                        </div>
+                    </div>
+
+                </div>
             </div>
 
         </main>
@@ -149,7 +178,7 @@
         let moveData = [];
         let board = null;
         let currentMoveIndex = -1; 
-        let evalChart = null; // Store chart instance
+        let evalChart = null; 
 
         function initBoard() {
             const cfg = {
@@ -166,16 +195,13 @@
             if(boardHeight > 0) $('#evalBarContainer').height(boardHeight);
         }
 
-        function resetUI() {
-            moveData = [];
-            currentMoveIndex = -1;
-            $('#dashboard').addClass('hidden');
-            $('#headerSection').removeClass('hidden'); // Show header again
-            $('#pgnInput').val('');
-            $('#statusMessage').text('');
-            $('.best-move-arrow').remove();
-            if (evalChart) evalChart.destroy();
-            if (board) board.start();
+        function flipBoard() {
+            if (board) {
+                board.flip();
+                if (currentMoveIndex >= 0) {
+                    drawArrow(moveData[currentMoveIndex].best_move);
+                }
+            }
         }
 
         async function submitGame() {
@@ -273,6 +299,37 @@
             return changes;
         }
 
+        function getMaterialDiff(fen) {
+            const values = { 'p': 1, 'n': 3, 'b': 3, 'r': 5, 'q': 9 };
+            let diff = 0;
+            const position = fen.split(' ')[0];
+            for (const char of position) {
+                if (values[char.toLowerCase()]) {
+                    diff += (char === char.toUpperCase() ? 1 : -1) * values[char.toLowerCase()];
+                }
+            }
+            return diff;
+        }
+
+        function updateMaterialDisplay(fen) {
+            const diff = getMaterialDiff(fen);
+            const badge = document.getElementById('materialBadge');
+            
+            if (diff > 0) {
+                // White advantage (White background)
+                badge.innerText = `+${diff}`;
+                badge.className = "w-7 h-7 shrink-0 rounded flex items-center justify-center text-[10px] font-bold bg-gray-200 text-gray-900 shadow-md"; 
+            } else if (diff < 0) {
+                // Black advantage (Black background)
+                badge.innerText = `+${Math.abs(diff)}`;
+                badge.className = "w-7 h-7 shrink-0 rounded flex items-center justify-center text-[10px] font-bold bg-gray-950 text-gray-200 border border-gray-700 shadow-md"; 
+            } else {
+                // Even material
+                badge.innerText = "0";
+                badge.className = "w-7 h-7 shrink-0 rounded flex items-center justify-center text-[10px] font-bold bg-gray-700 text-gray-300 shadow-md"; 
+            }
+        }
+
         function drawArrow(bestMoveUci) {
             $('.best-move-arrow').remove(); 
             if (!bestMoveUci || bestMoveUci.length < 4) return;
@@ -284,10 +341,20 @@
             const ranks = {'8':0, '7':1, '6':2, '5':3, '4':4, '3':5, '2':6, '1':7};
 
             const sqSize = $('#myBoard').width() / 8;
-            const x1 = files[fromSq[0]] * sqSize + sqSize/2;
-            const y1 = ranks[fromSq[1]] * sqSize + sqSize/2;
-            const x2 = files[toSq[0]] * sqSize + sqSize/2;
-            const y2 = ranks[toSq[1]] * sqSize + sqSize/2;
+            
+            const isBlack = board.orientation() === 'black';
+            let file1 = files[fromSq[0]], rank1 = ranks[fromSq[1]];
+            let file2 = files[toSq[0]], rank2 = ranks[toSq[1]];
+
+            if (isBlack) {
+                file1 = 7 - file1; rank1 = 7 - rank1;
+                file2 = 7 - file2; rank2 = 7 - rank2;
+            }
+
+            const x1 = file1 * sqSize + sqSize/2;
+            const y1 = rank1 * sqSize + sqSize/2;
+            const x2 = file2 * sqSize + sqSize/2;
+            const y2 = rank2 * sqSize + sqSize/2;
 
             const svg = `
             <svg class="best-move-arrow" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:5;">
@@ -305,7 +372,6 @@
             $('#myBoard .board-b72b1').append(svg);
         }
 
-        // NEW: Draw Evaluation Graph
         function renderGraph() {
             const ctx = document.getElementById('evalChart').getContext('2d');
             if (evalChart) evalChart.destroy();
@@ -319,8 +385,7 @@
                 return Math.max(-10, Math.min(10, val));
             });
 
-            // Create custom gradient: White advantage = light, Black advantage = dark
-            const gradient = ctx.createLinearGradient(0, 0, 0, 160);
+            const gradient = ctx.createLinearGradient(0, 0, 0, 110);
             gradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)'); 
             gradient.addColorStop(0.5, 'rgba(156, 163, 175, 0.2)'); 
             gradient.addColorStop(1, 'rgba(17, 24, 39, 0.9)'); 
@@ -363,7 +428,6 @@
                         }
                     },
                     onClick: (e, activeElements) => {
-                        // Clicking graph jumps directly to that move!
                         if (activeElements.length > 0) {
                             goToMove(activeElements[0].index);
                         }
@@ -379,11 +443,10 @@
             moveData.forEach(m => {
                 if (m.time_taken && m.time_taken > maxTime) maxTime = m.time_taken;
             });
+            // Display the Opening Name
+            document.getElementById("openingName").innerText = data.summary.opening || "Standard Game";
 
-            document.getElementById("whiteAcc").innerText = data.summary.white_accuracy;
-            document.getElementById("blackAcc").innerText = data.summary.black_accuracy;
-            
-            // UI Switch
+            // Wipe header completely
             document.getElementById("headerSection").classList.add("hidden");
             document.getElementById("dashboard").classList.remove("hidden");
             
@@ -444,6 +507,7 @@
             const move = moveData[index];
 
             board.position(move.fen, isAdjacentMove);
+            updateMaterialDisplay(move.fen);
 
             $('.best-move-arrow').remove(); 
             const triggerClasses = ["Inaccuracy", "Mistake", "Blunder", "Missed Win"];
@@ -484,7 +548,6 @@
             document.getElementById("evalBarWhite").style.height = `${whitePercent}%`;
             document.getElementById("evalBarBlack").style.height = `${100 - whitePercent}%`;
 
-            // NEW: Highlight current point on the Evaluation Graph
             if (evalChart) {
                 const radii = moveData.map((_, i) => i === index ? 6 : 0);
                 const colors = moveData.map((_, i) => i === index ? '#10b981' : 'transparent');

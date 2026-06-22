@@ -48,6 +48,8 @@ async def run_analysis(game_id: str, pgn_text: str):
     if not game:
         analysis_results[game_id] = {"status": "failed", "error": "Invalid PGN"}
         return
+    # Extract the Opening from the PGN (Defaults to "Custom Position" if it doesn't exist)
+    opening_name = game.headers.get("Opening", "Custom Position")
 
     board = game.board()
     moves_to_analyze = list(game.mainline())
@@ -137,6 +139,7 @@ async def run_analysis(game_id: str, pgn_text: str):
             "summary": {
                 "white_accuracy": round(sum(white_accuracies) / len(white_accuracies), 1) if white_accuracies else 100,
                 "black_accuracy": round(sum(black_accuracies) / len(black_accuracies), 1) if black_accuracies else 100,
+                "opening": opening_name
             },
             "moves": analyzed_moves
         }
