@@ -6,11 +6,10 @@
     <title>Minimal Chess Review</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
     <style>
-        .piece-417db {
-            z-index: 10 !important;
-        }
-        /* Lock the board width and make it relative for our absolute SVG arrow */
+        .piece-417db { z-index: 10 !important; }
         #boardContainer { aspect-ratio: 1 / 1; width: 100%; position: relative; }
         .text-shadow-sm { text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
         
@@ -48,100 +47,94 @@
             color: white;
             letter-spacing: -0.5px;
         }
-        .badge-Best { display: none; } 
-        .badge-Excellent { background-color: #22c55e; color: #ffffff; } 
-        .badge-Good { background-color: #84cc16; color: #111827; }      
+        
+        .badge-Best, .badge-Excellent, .badge-Good { display: none; }
         .badge-Inaccuracy { background-color: #eab308; color: #111827; }
         .badge-Mistake { background-color: #f97316; color: #ffffff; }   
         .badge-Blunder { background-color: #ef4444; color: #ffffff; }   
-        .badge-Missed { background-color: #db2777; color: #ffffff; }    
+        .badge-Missed { background-color: #db2777; color: #ffffff; } 
 
-        /* Custom scrollbar for move list */
         #moveList::-webkit-scrollbar { width: 6px; }
         #moveList::-webkit-scrollbar-track { background: #111827; }
         #moveList::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
         #moveList::-webkit-scrollbar-thumb:hover { background: #4b5563; }
 
-        /* Move Highlight styling */
-        .highlight-square {
-            box-shadow: inset 0 0 0 100px rgba(234, 179, 8, 0.45) !important;
-        }
+        .highlight-square { box-shadow: inset 0 0 0 100px rgba(234, 179, 8, 0.45) !important; }
 
-        /* NEW: Time Pie Chart styling */
         .time-pie {
-            width: 14px;
-            height: 14px;
+            width: 14px; height: 14px;
             border-radius: 50%;
-            border: 1px solid #4b5563; /* Subtle border ring */
+            border: 1px solid #4b5563;
             display: inline-block;
-            cursor: help; /* Shows a question mark on hover */
-            flex-shrink: 0; /* Prevents layout squishing */
-            opacity: 0.8;
-            transition: opacity 0.2s;
+            cursor: help; flex-shrink: 0;
+            opacity: 0.8; transition: opacity 0.2s;
         }
-        .time-pie:hover {
-            opacity: 1;
-        }
+        .time-pie:hover { opacity: 1; }
     </style>
 </head>
 <body class="bg-gray-950 text-gray-200 font-sans p-4 md:p-8">
 
-    <div class="max-w-7xl mx-auto space-y-6">
+    <div class="max-w-7xl mx-auto space-y-4">
         
         <header id="headerSection" class="bg-gray-900 border border-gray-800 rounded-xl p-5 shadow-xl transition-all duration-300">
             <div class="flex justify-between items-center gap-4 mb-4">
                 <h1 class="text-xl font-bold flex items-center gap-2">
                     <span class="text-emerald-400">♟️</span> Local Engine Review
                 </h1>
-                
-                <div id="topSummary" class="hidden flex items-center gap-3 text-sm font-medium">
-                    <span id="statusMessage" class="text-amber-400"></span>
-                    <span class="bg-white text-gray-950 px-3 py-1 rounded-full text-xs font-bold">White: <span id="whiteAcc">0</span>%</span>
-                    <span class="bg-gray-800 text-white border border-gray-700 px-3 py-1 rounded-full text-xs font-bold">Black: <span id="blackAcc">0</span>%</span>
-                    <button onclick="resetUI()" class="text-xs text-gray-500 hover:text-emerald-400 ml-2 cursor-pointer">New Analysis</button>
-                </div>
+                <span id="statusMessage" class="text-amber-400 text-sm font-medium"></span>
             </div>
 
             <div id="inputArea">
                 <textarea id="pgnInput" class="w-full h-28 p-3 bg-gray-800 text-sm text-gray-100 rounded-lg border border-gray-700 focus:ring-1 focus:ring-emerald-500 outline-none resize-none" placeholder="Paste game PGN here..."></textarea>
                 <div class="flex items-center gap-4 mt-3">
                     <button id="submitBtn" onclick="submitGame()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold py-2 px-5 rounded-lg transition cursor-pointer">Analyze Game</button>
-                    <span id="initialStatus" class="text-sm text-gray-500"></span>
                 </div>
             </div>
         </header>
 
-        <main id="dashboard" class="hidden flex flex-col md:flex-row gap-6 items-start">
+        <main id="dashboard" class="hidden flex flex-col gap-4 items-start w-full">
             
-            <div class="w-full md:w-[700px] shrink-0 bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-lg flex flex-col gap-4 sticky top-8">
-                <div class="flex gap-3">
-                    <div class="w-7 bg-gray-800 rounded overflow-hidden flex flex-col justify-between border border-gray-700 relative h-full min-h-[300px]" id="evalBarContainer">
-                        <div id="evalBarBlack" class="w-full bg-gray-950 transition-all duration-300 ease-out" style="height: 50%;"></div>
-                        <div id="evalBarLabel" class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-shadow-sm mix-blend-difference text-white pointer-events-none z-10">0.0</div>
-                        <div id="evalBarWhite" class="w-full bg-white transition-all duration-300 ease-out" style="height: 50%;"></div>
+            <div class="w-full flex justify-between items-center bg-gray-900 border border-gray-800 p-3 rounded-xl shadow-lg">
+                <div class="flex gap-4 items-center">
+                    <span class="font-bold text-gray-400 flex items-center gap-2"><span class="text-emerald-400">♟️</span> Game Analysis</span>
+                    <span class="bg-white text-gray-950 px-3 py-1 rounded-full text-xs font-bold">White: <span id="whiteAcc">0</span>%</span>
+                    <span class="bg-gray-800 text-white border border-gray-700 px-3 py-1 rounded-full text-xs font-bold">Black: <span id="blackAcc">0</span>%</span>
+                </div>
+                <button onclick="resetUI()" class="text-xs font-bold text-gray-500 hover:text-emerald-400 cursor-pointer transition">← New Analysis</button>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-6 w-full">
+                <div class="w-full md:w-[700px] shrink-0 bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-lg flex flex-col gap-4">
+                    <div class="flex gap-3">
+                        <div class="w-7 bg-gray-800 rounded overflow-hidden flex flex-col justify-between border border-gray-700 relative h-full min-h-[300px]" id="evalBarContainer">
+                            <div id="evalBarBlack" class="w-full bg-gray-950 transition-all duration-300 ease-out" style="height: 50%;"></div>
+                            <div id="evalBarLabel" class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-shadow-sm mix-blend-difference text-white pointer-events-none z-10">0.0</div>
+                            <div id="evalBarWhite" class="w-full bg-white transition-all duration-300 ease-out" style="height: 50%;"></div>
+                        </div>
+                        <div id="boardContainer">
+                            <div id="myBoard" class="w-full h-full"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex-1 w-full max-w-[750px] bg-gray-900 border border-gray-800 rounded-xl shadow-lg overflow-hidden flex flex-col h-[630px]">
+                    <div class="px-5 py-3 border-b border-gray-800 bg-gray-900 shrink-0 flex justify-between items-center">
+                        <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">Analysis Walkthrough</h3>
                     </div>
                     
-                    <div id="boardContainer">
-                        <div id="myBoard" class="w-full h-full"></div>
+                    <div id="moveList" class="flex-1 font-mono text-sm overflow-y-auto pb-2"></div>
+
+                    <div class="flex justify-between items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0">
+                        <button onclick="goToStart()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="First Move">|&lt;</button>
+                        <button onclick="goToPrev()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Previous Move">&lt;</button>
+                        <button onclick="goToNext()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Next Move">&gt;</button>
+                        <button onclick="goToLast()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Last Move">&gt;|</button>
                     </div>
                 </div>
             </div>
 
-            <div class="flex-1 w-full max-w-[750px] bg-gray-900 border border-gray-800 rounded-xl shadow-lg overflow-hidden flex flex-col h-[630px]">
-                
-                <div class="px-5 py-3 border-b border-gray-800 bg-gray-900 shrink-0">
-                    <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">Analysis Walkthrough</h3>
-                </div>
-                
-                <div id="moveList" class="flex-1 font-mono text-sm overflow-y-auto pb-2">
-                </div>
-
-                <div class="flex justify-between items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0">
-                    <button onclick="goToStart()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="First Move">|&lt;</button>
-                    <button onclick="goToPrev()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Previous Move">&lt;</button>
-                    <button onclick="goToNext()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Next Move">&gt;</button>
-                    <button onclick="goToLast()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Last Move">&gt;|</button>
-                </div>
+            <div class="w-full bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-lg h-[160px] relative">
+                <canvas id="evalChart"></canvas>
             </div>
 
         </main>
@@ -156,6 +149,7 @@
         let moveData = [];
         let board = null;
         let currentMoveIndex = -1; 
+        let evalChart = null; // Store chart instance
 
         function initBoard() {
             const cfg = {
@@ -175,12 +169,12 @@
         function resetUI() {
             moveData = [];
             currentMoveIndex = -1;
-            $('#dashboard, #topSummary').addClass('hidden');
-            $('#inputArea').removeClass('hidden');
+            $('#dashboard').addClass('hidden');
+            $('#headerSection').removeClass('hidden'); // Show header again
             $('#pgnInput').val('');
-            $('#initialStatus').text(''); 
             $('#statusMessage').text('');
             $('.best-move-arrow').remove();
+            if (evalChart) evalChart.destroy();
             if (board) board.start();
         }
 
@@ -188,8 +182,6 @@
             const pgn = document.getElementById("pgnInput").value.trim();
             if(!pgn) return;
 
-            $('#inputArea').addClass('hidden');
-            $('#topSummary').removeClass('hidden');
             document.getElementById("statusMessage").innerText = "Connecting to Engine...";
             
             try {
@@ -202,7 +194,6 @@
                 pollResults(data.game_id);
             } catch (err) {
                 document.getElementById("statusMessage").innerText = "Error: Backend unavailable.";
-                $('#inputArea').removeClass('hidden'); 
             }
         }
 
@@ -214,12 +205,11 @@
 
                     if (data.status === "completed") {
                         clearInterval(interval);
-                        document.getElementById("statusMessage").innerText = "Analysis Complete";
+                        document.getElementById("statusMessage").innerText = "";
                         renderAnalysis(data);
                     } else if (data.status === "failed") {
                         clearInterval(interval);
                         document.getElementById("statusMessage").innerText = `Failed: ${data.error}`;
-                        $('#inputArea').removeClass('hidden');
                     } else {
                         document.getElementById("statusMessage").innerText = "Stockfish is thinking...";
                     }
@@ -237,7 +227,6 @@
             return `<span class="badge badge-${name}">${name}</span>`;
         }
 
-        // NEW: Formats the time for the hover tooltip cleanly
         const formatTime = (seconds) => {
             if (seconds < 60) return seconds.toFixed(1) + 's';
             const m = Math.floor(seconds / 60);
@@ -245,23 +234,14 @@
             return `${m}:${s.toString().padStart(2, '0')}`;
         };
 
-        // NEW: Generates the Pie Chart Clock indicator
         const getTimeHtml = (seconds, maxTimeInGame) => {
             if (typeof seconds !== 'number' || isNaN(seconds)) {
-                // Return an invisible placeholder so badges stay perfectly aligned
                 return `<div style="width:14px; height:14px; flex-shrink:0;"></div>`;
             }
-            
-            // Calculate fill percentage based on the longest move
             let percent = Math.min(100, Math.max(0, (seconds / maxTimeInGame) * 100));
-            
-            // Ensure even 0.1s moves have a tiny visible sliver so the circle doesn't look empty
             if (seconds > 0 && percent < 4) percent = 4; 
-
-            // Create the pie slice using CSS conic-gradient (fills clockwise)
             const gradient = `conic-gradient(#9ca3af ${percent}%, #1f2937 0)`;
             const tooltip = `Time taken: ${formatTime(seconds)}`;
-
             return `<div class="time-pie" style="background: ${gradient};" title="${tooltip}"></div>`;
         }
 
@@ -294,7 +274,7 @@
         }
 
         function drawArrow(bestMoveUci) {
-            $('.best-move-arrow').remove(); // clear existing
+            $('.best-move-arrow').remove(); 
             if (!bestMoveUci || bestMoveUci.length < 4) return;
 
             const fromSq = bestMoveUci.substring(0, 2);
@@ -304,7 +284,6 @@
             const ranks = {'8':0, '7':1, '6':2, '5':3, '4':4, '3':5, '2':6, '1':7};
 
             const sqSize = $('#myBoard').width() / 8;
-            
             const x1 = files[fromSq[0]] * sqSize + sqSize/2;
             const y1 = ranks[fromSq[1]] * sqSize + sqSize/2;
             const x2 = files[toSq[0]] * sqSize + sqSize/2;
@@ -323,32 +302,94 @@
                       marker-end="url(#arrowhead)" />
             </svg>`;
             
-            // Insert directly into the board layer to fix Z-Index issues
             $('#myBoard .board-b72b1').append(svg);
+        }
+
+        // NEW: Draw Evaluation Graph
+        function renderGraph() {
+            const ctx = document.getElementById('evalChart').getContext('2d');
+            if (evalChart) evalChart.destroy();
+
+            const dataPoints = moveData.map(m => {
+                if (typeof m.eval === 'string') {
+                    if (m.eval.includes('M-')) return -10;
+                    if (m.eval.includes('M')) return 10;
+                }
+                let val = parseFloat(m.eval);
+                return Math.max(-10, Math.min(10, val));
+            });
+
+            // Create custom gradient: White advantage = light, Black advantage = dark
+            const gradient = ctx.createLinearGradient(0, 0, 0, 160);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)'); 
+            gradient.addColorStop(0.5, 'rgba(156, 163, 175, 0.2)'); 
+            gradient.addColorStop(1, 'rgba(17, 24, 39, 0.9)'); 
+
+            evalChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: moveData.map(m => m.ply),
+                    datasets: [{
+                        data: dataPoints,
+                        borderColor: '#6b7280',
+                        borderWidth: 2,
+                        backgroundColor: gradient,
+                        fill: true,
+                        tension: 0.1,
+                        pointRadius: 0, 
+                        pointHoverRadius: 6,
+                        pointHoverBackgroundColor: '#10b981'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (ctx) => `Move ${Math.ceil(ctx[0].label / 2)}`,
+                                label: (ctx) => `Eval: ${moveData[ctx.dataIndex].eval}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { display: false }, 
+                        y: {
+                            min: -10.5, max: 10.5,
+                            grid: { color: '#374151', zeroLineColor: '#9ca3af' },
+                            ticks: { display: false }
+                        }
+                    },
+                    onClick: (e, activeElements) => {
+                        // Clicking graph jumps directly to that move!
+                        if (activeElements.length > 0) {
+                            goToMove(activeElements[0].index);
+                        }
+                    }
+                }
+            });
         }
 
         function renderAnalysis(data) {
             moveData = data.moves;
             
-            // NEW: Find the maximum time taken in this game for our relative Pie Chart calculation
             let maxTime = 1; 
             moveData.forEach(m => {
-                if (m.time_taken && m.time_taken > maxTime) {
-                    maxTime = m.time_taken;
-                }
+                if (m.time_taken && m.time_taken > maxTime) maxTime = m.time_taken;
             });
 
             document.getElementById("whiteAcc").innerText = data.summary.white_accuracy;
             document.getElementById("blackAcc").innerText = data.summary.black_accuracy;
             
+            // UI Switch
+            document.getElementById("headerSection").classList.add("hidden");
             document.getElementById("dashboard").classList.remove("hidden");
             
             setTimeout(() => {
-                if (!board) {
-                    initBoard();
-                } else {
-                    board.resize(); 
-                }
+                if (!board) initBoard();
+                else board.resize(); 
 
                 const moveListDiv = document.getElementById("moveList");
                 moveListDiv.innerHTML = "";
@@ -357,10 +398,8 @@
                 for (let i = 0; i < moveData.length; i += 2) {
                     turns.push({
                         number: Math.floor(i / 2) + 1,
-                        whitePly: moveData[i],
-                        whiteIdx: i,
-                        blackPly: moveData[i+1],
-                        blackIdx: i+1
+                        whitePly: moveData[i], whiteIdx: i,
+                        blackPly: moveData[i+1], blackIdx: i+1
                     });
                 }
 
@@ -368,11 +407,9 @@
                     const w = turn.whitePly;
                     const b = turn.blackPly;
 
-                    // UPDATED: Now passing maxTime to getTimeHtml
                     let turnHtml = `
                         <div class="move-row">
                             <div style="color: #6b7280; font-size: 11px; font-weight: bold; text-align: right;">${turn.number}.</div>
-                            
                             <div onclick="goToMove(${turn.whiteIdx})" id="ply-${turn.whiteIdx}" class="ply-btn">
                                 <span style="font-weight: bold; color: #f3f4f6;">${w.san}</span>
                                 <div style="display:flex; align-items:center; gap:8px;">
@@ -380,7 +417,6 @@
                                     ${getTimeHtml(w.time_taken, maxTime)}
                                 </div>
                             </div>
-                            
                             ${b ? `
                             <div onclick="goToMove(${turn.blackIdx})" id="ply-${turn.blackIdx}" class="ply-btn">
                                 <span style="font-weight: bold; color: #9ca3af;">${b.san}</span>
@@ -395,6 +431,7 @@
                     moveListDiv.insertAdjacentHTML('beforeend', turnHtml);
                 });
 
+                renderGraph();
                 goToMove(moveData.length - 1);
             }, 50);
         }
@@ -446,6 +483,16 @@
 
             document.getElementById("evalBarWhite").style.height = `${whitePercent}%`;
             document.getElementById("evalBarBlack").style.height = `${100 - whitePercent}%`;
+
+            // NEW: Highlight current point on the Evaluation Graph
+            if (evalChart) {
+                const radii = moveData.map((_, i) => i === index ? 6 : 0);
+                const colors = moveData.map((_, i) => i === index ? '#10b981' : 'transparent');
+                evalChart.data.datasets[0].pointRadius = radii;
+                evalChart.data.datasets[0].pointBackgroundColor = colors;
+                evalChart.data.datasets[0].pointBorderColor = colors;
+                evalChart.update();
+            }
         }
 
         function goToStart() { goToMove(0); }
