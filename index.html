@@ -7,6 +7,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!--icons -->
+    <script src="https://code.iconify.design/iconify-icon/3.0.2/iconify-icon.min.js"></script>
     
     <style>
         .piece-417db { z-index: 10 !important; }
@@ -148,13 +150,13 @@
                         <div id="moveList" class="flex-1 min-h-0 overflow-y-auto pb-2 font-mono text-sm"></div>
 
                         <div class="flex justify-between items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0 gap-1">
-                            <button onclick="userGoToStart()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="First Move">|&lt;</button>
-                            <button onclick="userGoToPrev()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Previous Move">&lt;</button>
+                            <button onclick="userGoToStart()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="First Move"><iconify-icon icon="material-symbols:keyboard-double-arrow-left" width="40" height="40"></iconify-icon></button>
+                            <button onclick="userGoToPrev()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Previous Move"><iconify-icon icon="material-symbols:navigate-before" width="40" height="40"></iconify-icon></button>
                             
-                            <button id="playPauseBtn" onclick="toggleAutoPlay()" class="text-emerald-400 hover:text-emerald-300 hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold text-lg flex-none" title="Auto-Play">▶</button>
+                            <button id="playPauseBtn" onclick="toggleAutoPlay()" class="flex items-center justify-center text-emerald-400 hover:text-emerald-300 hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold text-lg flex-none" title="Auto-Play"><iconify-icon icon="material-symbols:play-arrow" width="40" height="40"></iconify-icon></button>
                             
-                            <button onclick="userGoToNext()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Next Move">&gt;</button>
-                            <button onclick="userGoToLast()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Last Move">&gt;|</button>
+                            <button onclick="userGoToNext()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Next Move"><iconify-icon icon="material-symbols:navigate-next" width="40" height="40"></iconify-icon></button>
+                            <button onclick="userGoToLast()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Last Move"><iconify-icon icon="material-symbols:keyboard-double-arrow-right" width="40" height="40"></iconify-icon></button>
                         </div>
                     </div>
 
@@ -355,14 +357,14 @@
             const y2 = rank2 * sqSize + sqSize/2;
 
             const svg = `
-            <svg class="best-move-arrow" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:5;">
+            <svg class="best-move-arrow" style="opacity:0.4; position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:5;">
                 <defs>
                     <marker id="arrowhead" markerWidth="3.5" markerHeight="3.5" refX="2" refY="1.75" orient="auto">
-                        <polygon points="0 0, 3.5 1.75, 0 3.5" fill="rgba(34, 197, 94, 0.5)" />
+                        <polygon points="0 0, 3.5 1.75, 0 3.5" fill="rgba(34, 197, 94, 1)" />
                     </marker>
                 </defs>
                 <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" 
-                      stroke="rgba(34, 197, 94, 0.8)" stroke-width="${sqSize/6}" 
+                      stroke="rgba(34, 197, 94, 1)" stroke-width="${sqSize/6}" 
                       stroke-linecap="round"
                       marker-end="url(#arrowhead)" />
             </svg>`;
@@ -544,7 +546,7 @@
                 // If at the end, jump to start before playing
                 if (currentMoveIndex >= moveData.length - 1) goToMove(0);
                 
-                btn.innerHTML = '⏸';
+                btn.innerHTML = '<iconify-icon icon="material-symbols:pause" width="40" height="40"></iconify-icon>';
                 btn.title = "Pause";
                 
                 autoPlayInterval = setInterval(() => {
@@ -563,7 +565,7 @@
                 autoPlayInterval = null;
                 const btn = document.getElementById('playPauseBtn');
                 if(btn) {
-                    btn.innerHTML = '▶';
+                    btn.innerHTML = '<iconify-icon icon="material-symbols:play-arrow" width="40" height="40"></iconify-icon>';
                     btn.title = "Auto-Play";
                 }
             }
