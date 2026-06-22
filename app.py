@@ -7,6 +7,8 @@ import chess.pgn
 from fastapi import FastAPI, BackgroundTasks, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+import json
+import os
 
 app = FastAPI()
 
@@ -20,6 +22,22 @@ app.add_middleware(
 # Update to your local path
 STOCKFISH_PATH = "/usr/games/stockfish" 
 analysis_results = {}
+
+#load the opening book
+ECO_BOOK = {}
+
+def load_eco_book():
+    global ECO_BOOK
+    try:
+        # Read directly from your local file!
+        with open("opening.json", "r", encoding="utf-8") as f:
+            ECO_BOOK = json.load(f)
+            print("Loaded Opening Book locally from opening.json.")
+    except Exception as e:
+        print(f"Could not load local Opening Book: {e}")
+
+# Load it once when the server boots up
+load_eco_book()
 
 class PgnRequest(BaseModel):
     pgn: str
@@ -40,6 +58,25 @@ def classify_move(cp_loss: float, prev_val: float, after_val: float, is_white: b
         if not is_white and prev_val < -300 and after_val > -150: return "Missed Win"
         return "Blunder"
 
+def get_opening_name(game):
+    best_match = "Standard Game"
+    board = game.board()
+    # Step through the first 12 moves (24 plies) to find the deepest known opening
+    for move in list(game.mainline_moves())[:24]:
+        board.push(move)
+        fen = board.fen()
+        
+        # Match the FEN string against the dictionary
+        if fen in ECO_BOOK:
+            val = ECO_BOOK[fen]
+            # Safely extract the name regardless of how the JSON is formatted
+            if isinstance(val, str):
+                best_match = val
+            elif isinstance(val, dict) and "name" in val:
+                best_match = val["name"]
+
+    return best_match
+
 async def run_analysis(game_id: str, pgn_text: str):
     analysis_results[game_id] = {"status": "processing", "moves": [], "summary": {}}
     
@@ -48,10 +85,9 @@ async def run_analysis(game_id: str, pgn_text: str):
     if not game:
         analysis_results[game_id] = {"status": "failed", "error": "Invalid PGN"}
         return
-    # Extract the Opening from the PGN (Defaults to "Custom Position" if it doesn't exist)
-    opening_name = game.headers.get("Opening", "Custom Position")
 
     board = game.board()
+    opening_name = get_opening_name(game)
     moves_to_analyze = list(game.mainline())
     analyzed_moves = []
     
