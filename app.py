@@ -45,18 +45,48 @@ class PgnRequest(BaseModel):
 def calculate_accuracy(cp_loss: float) -> float:
     return round(100 * math.exp(-0.005 * cp_loss), 1)
 
-def classify_move(cp_loss: float, prev_val: float, after_val: float, is_white: bool) -> str:
-    if is_white and prev_val > 400 and after_val > 350: return "Best"
-    if not is_white and prev_val < -400 and after_val < -350: return "Best"
-    if cp_loss <= 0: return "Best"
-    elif cp_loss <= 20: return "Excellent"
-    elif cp_loss <= 50: return "Good"
-    elif cp_loss <= 100: return "Inaccuracy"
-    elif cp_loss <= 300: return "Mistake"
-    else:
-        if is_white and prev_val > 300 and after_val < 150: return "Missed Win"
-        if not is_white and prev_val < -300 and after_val > -150: return "Missed Win"
+def eval_to_win_chance(eval_score, turn):
+    """
+    Converts a raw engine evaluation score into a winning probability between 0.0 and 1.0.
+    Using standard logistic scaling formula (similar to Lichess model).
+    """
+    # Clamp extreme engine evaluations to avoid math overflows
+    eval_score = max(-20.0, min(20.0, eval_score))
+    
+    # Sigmoid function modeling win percentage
+    win_chance = 1 / (1 + 10 ** (-eval_score / 4.0))
+    
+    # If it is Black's turn to play, invert the percentage perspective
+    if turn == chess.BLACK:
+        return 1.0 - win_chance
+    return win_chance
+
+def classify_move(val_before, val_after, turn, is_only_move=False, is_good_sacrifice=False):
+    score_before = val_before / 100.0
+    score_after = val_after / 100.0
+
+    prob_before = eval_to_win_chance(score_before, turn)
+    prob_after = eval_to_win_chance(score_after, turn)
+    prob_drop = prob_before - prob_after
+
+    # 1. Check for negative tags
+    if prob_drop >= 0.20:
         return "Blunder"
+    elif prob_drop >= 0.10:
+        return "Mistake"
+    elif prob_drop >= 0.04:
+        return "Inaccuracy"
+        
+    # 2. Check for premium positive tags
+    if is_good_sacrifice and prob_drop <= 0.005:
+        return "Brilliant"
+    if is_only_move and prob_drop <= 0.005:
+        return "Great"
+        
+    # 3. Standard baseline tags (Hidden on the frontend move list to avoid clutter)
+    if prob_drop <= 0.005:
+        return "Best"
+    return "Excellent"
 
 def get_opening_name(game):
     best_match = "Standard Game"
@@ -194,7 +224,7 @@ async def run_analysis(game_id: str, pgn_text: str):
                 "best_move": best_move.uci() if best_move else "",
                 "suggested_line": suggested_line_str, # <--- ADD THIS LINE
                 "eval": val_after / 100.0 if abs(val_after) < 5000 else f"M{int(math.copysign(1, val_after) * (10000 - abs(val_after)))}",
-                "classification": classify_move(cp_loss, val_before, val_after, turn),
+                "classification": classify_move(val_before, val_after, turn),
                 "time_taken": time_taken
             })
 
