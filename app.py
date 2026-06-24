@@ -143,8 +143,35 @@ async def run_analysis(game_id: str, pgn_text: str):
 
             # 1. Eval before
             info_before = await engine.analyse(board, depth_limit)
-            best_move = info_before.get("pv", [None])[0]
+            pv_line = info_before.get("pv", [])
+            best_move = pv_line[0] if pv_line else None
             val_before = info_before["score"].white().score(mate_score=10000)
+
+            # Generate a 4-move clean sequence string (e.g., "1. e4 e5 2. Nf3 Nc6")
+            suggested_line_str = ""
+            if pv_line:
+                temp_board = board.copy()
+                line_moves = []
+                # Look at the first 4 moves of the engine's top line
+                for i, pv_move in enumerate(pv_line):
+                    if pv_move in temp_board.legal_moves:
+                        move_num = temp_board.fullmove_number
+                        is_white_turn = temp_board.turn == chess.WHITE
+                        san_str = temp_board.san(pv_move)
+                        
+                        if is_white_turn:
+                            line_moves.append(f"{move_num}. {san_str}")
+                        else:
+                            # If the line starts on Black's turn, add "..." spacing
+                            if i == 0:
+                                line_moves.append(f"{move_num}... {san_str}")
+                            else:
+                                line_moves.append(san_str)
+                                
+                        temp_board.push(pv_move)
+                    else:
+                        break
+                suggested_line_str = " ".join(line_moves)
 
             # 2. Push move and re-analyze
             board.push(played_move)
@@ -164,7 +191,8 @@ async def run_analysis(game_id: str, pgn_text: str):
                 "san": san_move,
                 "turn": "white" if turn == chess.WHITE else "black",
                 "fen": board.fen(),
-                "best_move": best_move.uci() if best_move else "", # <--- ADD THIS LINE BACK
+                "best_move": best_move.uci() if best_move else "",
+                "suggested_line": suggested_line_str, # <--- ADD THIS LINE
                 "eval": val_after / 100.0 if abs(val_after) < 5000 else f"M{int(math.copysign(1, val_after) * (10000 - abs(val_after)))}",
                 "classification": classify_move(cp_loss, val_before, val_after, turn),
                 "time_taken": time_taken

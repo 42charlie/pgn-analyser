@@ -150,6 +150,10 @@
                         
                         <div id="moveList" class="flex-1 min-h-0 overflow-y-auto pb-2 font-mono text-sm"></div>
 
+                        <div id="engineLineContainer" class="px-4 py-2.5 bg-emerald-950/20 border-t border-gray-800 text-xs text-gray-300 flex items-center gap-3">
+                            <span class="text-emerald-400 font-bold shrink-0">💡</span>
+                            <span id="engineLineText" class="font-mono italic tracking-wide truncate"></span>
+                        </div>
                         <div class="flex justify-between items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0 gap-1">
                             <button onclick="userGoToStart()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="First Move"><iconify-icon icon="material-symbols:keyboard-double-arrow-left" width="40" height="40"></iconify-icon></button>
                             <button onclick="userGoToPrev()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Previous Move"><iconify-icon icon="material-symbols:navigate-before" width="40" height="40"></iconify-icon></button>
@@ -621,6 +625,8 @@
             if (triggerClasses.includes(move.classification)) {
                 drawArrow(move.best_move);
             }
+            //set suggested line by the engine
+            document.getElementById('engineLineText').innerText = move.suggested_line;
 
             $('#myBoard .square-55d63').removeClass('highlight-square');
 
