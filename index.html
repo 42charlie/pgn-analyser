@@ -441,14 +441,14 @@
             const ctx = document.getElementById('evalChart').getContext('2d');
             if (evalChart) evalChart.destroy();
 
-            let dataPoints = [];
-            let gradient;
-            let yMin, yMax, tooltipLabel;
+            let datasets = [];
+            let yMin, yMax, tooltipLabel, tooltipTitle, labels;
 
-            // NEW: Conditional Graph Logic
             if (graphMode === 'E') {
-                // EVALUATION GRAPH
-                dataPoints = moveData.map(m => {
+                // EVALUATION GRAPH: Restored to original behavior (1 point per individual turn/ply)
+                labels = moveData.map(m => m.ply);
+                
+                const dataPoints = moveData.map(m => {
                     if (typeof m.eval === 'string') {
                         if (m.eval.includes('M-')) return -10;
                         if (m.eval.includes('M')) return 10;
@@ -456,42 +456,70 @@
                     return Math.max(-10, Math.min(10, parseFloat(m.eval)));
                 });
                 
-                gradient = ctx.createLinearGradient(0, 0, 0, 110);
+                let gradient = ctx.createLinearGradient(0, 0, 0, 110);
                 gradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)'); 
                 gradient.addColorStop(0.5, 'rgba(156, 163, 175, 0.2)'); 
                 gradient.addColorStop(1, 'rgba(17, 24, 39, 0.9)'); 
                 
                 yMin = -10.5; yMax = 10.5;
+                tooltipTitle = (ctx) => `Move ${Math.ceil(ctx[0].label / 2)}`;
                 tooltipLabel = (ctx) => `Eval: ${moveData[ctx.dataIndex].eval}`;
+
+                datasets.push({
+                    data: dataPoints,
+                    borderColor: '#6b7280',
+                    borderWidth: 2,
+                    backgroundColor: gradient,
+                    fill: true,
+                    tension: 0.1,
+                    pointRadius: moveData.map((_, i) => i === currentMoveIndex ? 6 : 0),
+                    pointHoverRadius: 6,
+                    pointHoverBackgroundColor: '#10b981'
+                });
                 
             } else {
-                // TIME GRAPH
-                dataPoints = moveData.map(m => Math.max(0, m.time_taken || 0));
+                // TIME GRAPH: Grouped cleanly by full Move Number (White & Black share same X)
+                let totalMoves = Math.ceil(moveData.length / 2);
+                labels = Array.from({length: totalMoves}, (_, i) => i + 1);
+
+                const whiteTimes = [];
+                const blackTimes = [];
+
+                for (let i = 0; i < totalMoves; i++) {
+                    const wMove = moveData[i * 2];
+                    const bMove = moveData[i * 2 + 1];
+                    whiteTimes.push(wMove ? Math.max(0, wMove.time_taken || 0) : null);
+                    blackTimes.push(bMove ? Math.max(0, bMove.time_taken || 0) : null);
+                }
                 
-                gradient = ctx.createLinearGradient(0, 0, 0, 110);
-                gradient.addColorStop(0, 'rgba(251, 191, 36, 0.8)'); // Amber top
-                gradient.addColorStop(1, 'rgba(180, 83, 9, 0.1)'); // Dark amber bottom
-                
-                yMin = 0; yMax = Math.max(5, maxTimeInGame * 1.1); // Add 10% padding to the top
-                tooltipLabel = (ctx) => `Time: ${formatTime(moveData[ctx.dataIndex].time_taken || 0)}`;
+                yMin = 0; yMax = Math.max(5, maxTimeInGame * 1.1);
+                tooltipTitle = (ctx) => `Move ${ctx[0].label} Calculation`;
+                tooltipLabel = (ctx) => `${ctx.datasetIndex === 0 ? 'White' : 'Black'}: ${formatTime(ctx.parsed.y)}`;
+
+                datasets.push({
+                    label: 'White',
+                    data: whiteTimes,
+                    borderColor: '#ffffff',
+                    borderWidth: 2,
+                    tension: 0.2,
+                    pointRadius: whiteTimes.map((_, i) => (currentMoveIndex === i * 2) ? 6 : 0),
+                    pointHoverRadius: 6,
+                    pointHoverBackgroundColor: '#ffffff'
+                }, {
+                    label: 'Black',
+                    data: blackTimes,
+                    borderColor: '#4b5563',
+                    borderWidth: 2,
+                    tension: 0.2,
+                    pointRadius: blackTimes.map((_, i) => (currentMoveIndex === i * 2 + 1) ? 6 : 0),
+                    pointHoverRadius: 6,
+                    pointHoverBackgroundColor: '#9ca3af'
+                });
             }
 
             evalChart = new Chart(ctx, {
                 type: 'line',
-                data: {
-                    labels: moveData.map(m => m.ply),
-                    datasets: [{
-                        data: dataPoints,
-                        borderColor: graphMode === 'E' ? '#6b7280' : '#d97706',
-                        borderWidth: 2,
-                        backgroundColor: gradient,
-                        fill: true,
-                        tension: 0.1,
-                        pointRadius: 0, 
-                        pointHoverRadius: 6,
-                        pointHoverBackgroundColor: graphMode === 'E' ? '#10b981' : '#f59e0b'
-                    }]
-                },
+                data: { labels: labels, datasets: datasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
@@ -500,7 +528,7 @@
                         legend: { display: false },
                         tooltip: {
                             callbacks: {
-                                title: (ctx) => `Move ${Math.ceil(ctx[0].label / 2)}`,
+                                title: tooltipTitle,
                                 label: tooltipLabel
                             }
                         }
@@ -509,14 +537,23 @@
                         x: { display: false }, 
                         y: {
                             min: yMin, max: yMax,
-                            grid: { color: '#374151', zeroLineColor: '#9ca3af' },
+                            grid: { color: '#1f2937', zeroLineColor: '#374151' },
                             ticks: { display: false }
                         }
                     },
                     onClick: (e, activeElements) => {
                         if (activeElements.length > 0) {
-                            stopAutoPlay(); // Stop if user clicks chart
-                            goToMove(activeElements[0].index);
+                            stopAutoPlay();
+                            if (graphMode === 'E') {
+                                // Original index logic for Ply view
+                                goToMove(activeElements[0].index);
+                            } else {
+                                // Grouped logic for Move Number view
+                                const clickedMoveNumber = activeElements[0].index;
+                                const clickedDatasetIndex = activeElements[0].datasetIndex;
+                                const targetPlyIndex = (clickedMoveNumber * 2) + clickedDatasetIndex;
+                                if (moveData[targetPlyIndex]) goToMove(targetPlyIndex);
+                            }
                         }
                     }
                 }
@@ -683,14 +720,27 @@
             document.getElementById("evalBarBlack").style.height = `${100 - whitePercent}%`;
 
             if (evalChart) {
-                const radii = moveData.map((_, i) => i === index ? 6 : 0);
-                // Update graph highlight color dynamically based on current mode
-                const highlightColor = graphMode === 'E' ? '#10b981' : '#f59e0b';
-                const colors = moveData.map((_, i) => i === index ? highlightColor : 'transparent');
-                evalChart.data.datasets[0].pointRadius = radii;
-                evalChart.data.datasets[0].pointBackgroundColor = colors;
-                evalChart.data.datasets[0].pointBorderColor = colors;
-                evalChart.update();
+                if (graphMode === 'E') {
+                    // Original single-line highlighting logic
+                    evalChart.data.datasets[0].pointRadius = moveData.map((_, i) => i === index ? 6 : 0);
+                    evalChart.data.datasets[0].pointBackgroundColor = moveData.map((_, i) => i === index ? '#10b981' : 'transparent');
+                    evalChart.data.datasets[0].pointBorderColor = moveData.map((_, i) => i === index ? '#10b981' : 'transparent');
+                } else {
+                    // Double-line move-grouped highlighting logic
+                    const targetMoveIndex = Math.floor(index / 2);
+                    const isBlackTurn = (index % 2 === 1);
+
+                    evalChart.data.datasets.forEach((dataset, datasetIdx) => {
+                        const correctTrack = datasetIdx === (isBlackTurn ? 1 : 0);
+                        
+                        dataset.pointRadius = dataset.data.map((_, i) => (i === targetMoveIndex && correctTrack) ? 6 : 0);
+                        
+                        const highlightColor = (datasetIdx === 0) ? '#ffffff' : '#9ca3af';
+                        dataset.pointBackgroundColor = dataset.data.map((_, i) => (i === targetMoveIndex && correctTrack) ? highlightColor : 'transparent');
+                        dataset.pointBorderColor = dataset.data.map((_, i) => (i === targetMoveIndex && correctTrack) ? highlightColor : 'transparent');
+                    });
+                }
+                evalChart.update('none');
             }
         }
 
