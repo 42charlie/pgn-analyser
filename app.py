@@ -69,24 +69,17 @@ def classify_move(val_before, val_after, turn, is_only_move=False, is_good_sacri
     prob_after = eval_to_win_chance(score_after, turn)
     prob_drop = prob_before - prob_after
 
-    # 1. Check for negative tags
-    if prob_drop >= 0.20:
-        return "Blunder"
-    elif prob_drop >= 0.10:
-        return "Mistake"
-    elif prob_drop >= 0.04:
-        return "Inaccuracy"
-        
-    # 2. Check for premium positive tags
-    if is_good_sacrifice and prob_drop <= 0.005:
-        return "Brilliant"
-    if is_only_move and prob_drop <= 0.005:
-        return "Great"
-        
-    # 3. Standard baseline tags (Hidden on the frontend move list to avoid clutter)
-    if prob_drop <= 0.005:
-        return "Best"
-    return "Excellent"
+    # Relaxed dynamic drop gates
+    if prob_drop >= 0.25:
+        return "Blunder"        # Threw away more than 25% equity
+    elif prob_drop >= 0.15:
+        return "Mistake"        # Threw away 15% - 25% equity
+    elif prob_drop >= 0.08:
+        return "Inaccuracy"     # Threw away 8% - 15% equity
+    elif prob_drop <= 0.015:
+        return "Best"           # Wider gate for what is considered an optimal move
+    else:
+        return "Excellent"      # Perfect safe fallback
 
 def get_opening_name(game):
     best_match = "Standard Game"
@@ -168,8 +161,8 @@ async def run_analysis(game_id: str, pgn_text: str):
                 # Update the running clock tracker
                 last_clock[turn] = current_clock
 
-            # Set a strict depth limit (12 to 14 is the sweet spot for fast, human-readable analysis)
-            depth_limit = chess.engine.Limit(depth=14)
+            # Set a strict depth limit
+            depth_limit = chess.engine.Limit(depth=10)
 
             # 1. Eval before
             info_before = await engine.analyse(board, depth_limit)
