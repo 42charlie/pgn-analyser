@@ -9,8 +9,31 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!--icons -->
     <script src="https://code.iconify.design/iconify-icon/3.0.2/iconify-icon.min.js"></script>
+    <!-- Add Chess.js right before your main script tag -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
     
     <style>
+        /* Legal Move Highlight Dots */
+        .legal-hint-square {
+            position: relative;
+        }
+        .legal-hint-square::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24%;
+            height: 24%;
+            background: rgba(16, 185, 129, 0.65); /* Vibrant Emerald Dot */
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 15;
+        }
+        .legal-hint-capture {
+            box-shadow: inset 0 0 0 4px rgba(239, 68, 68, 0.6) !important; /* Crimson Capture Ring */
+        }
+        
         .piece-417db { z-index: 10 !important; }
         /* Lock the board width and make it relative for our absolute SVG arrow */
         #boardContainer { aspect-ratio: 1 / 1; width: 100%; position: relative; }
@@ -231,39 +254,173 @@
         let graphMode = 'E'; // 'E' for Evaluation, 'T' for Time
         let maxTimeInGame = 1;
 
-        // NEW: Auto-Play variables
-        let autoPlayInterval = null;
-
+        // GLOBAL TRACKERS
+        let gameEngine = new Chess(); 
         let isUserAnalyzing = false;
         let rightClickStartSquare = null;
         let activeOrangeSquares = new Set();
-        let activeUserArrows = []; // Array of arrays: [[from, to], ...]
+        let activeUserArrows = []; 
+        let autoPlayInterval = null;
+        
+        // NEW: Track the currently selected piece square for click toggling
+        let selectedSquare = null;
 
         function initBoard() {
             const cfg = {
                 position: 'start',
-                draggable: true, // Enable dragging to test variations
+                draggable: true, 
                 pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
                 onDragStart: onDragStart,
-                onDrop: onDrop
+                onDrop: onDrop,
+                onSnapbackEnd: onSnapbackEnd // NEW: Handles custom logic when piece snaps back
             };
             board = ChessBoard('myBoard', cfg);
             adjustEvalBarHeight();
             setupBoardCanvas();
             setupRightClickHandlers();
+            setupPieceClickHandlers(); 
         }
 
-        // Allow any piece dragging since this is a free analysis overview sandbox
+        // --- 2. DRAG START VALIDATION ---
         function onDragStart(source, piece, position, orientation) {
+            if (gameEngine.game_over() === true ||
+                (gameEngine.turn() === 'w' && piece.search(/^b/) !== -1) ||
+                (gameEngine.turn() === 'b' && piece.search(/^w/) !== -1)) {
+                return false;
+            }
+            
             stopAutoPlay();
             isUserAnalyzing = true;
+            
+            // If dragging a completely different piece, wipe out the old selection dots first
+            if (selectedSquare && selectedSquare !== source) {
+                selectedSquare = null;
+                removeGreySquares();
+            }
         }
 
-        // Capture user custom piece placements
-        function onDrop(source, target, piece, newPos, oldPos, orientation) {
-            if (source === target) return;
-            // Snap piece to position and clear drawing annotations safely
+        // --- 3. DROP VALIDATION ---
+        function onDrop(source, target) {
+            // See if the move is legal in the chess rules engine
+            let move = gameEngine.move({
+                from: source,
+                to: target,
+                promotion: 'q' 
+            });
+
+            // If illegal, let chessboard.js snap it back (triggers onSnapbackEnd)
+            if (move === null) {
+                selectedSquare = source; // Store source square to show its moves on snapback
+                return 'snapback';
+            }
+
+            // Move succeeded: Clean up selection states completely
+            selectedSquare = null;
+            removeGreySquares();
             clearUserAnnotations();
+        }
+
+        // NEW: Fires automatically when an illegal drag finishes snapping back to its home square
+        function onSnapbackEnd(piece, square) {
+            const targetSquare = selectedSquare;
+            selectedSquare = null;
+            removeGreySquares();
+            
+            // Re-trigger the stable move indicators on the home square
+            showLegalMovesForSquare(targetSquare);
+        }
+
+        // --- 4. EXPLICIT CLICK TOGGLE HANDLER ---
+        function setupPieceClickHandlers() {
+            const boardContainer = document.getElementById('myBoard');
+            if (!boardContainer) return;
+
+            // Use capturing (true) pointer tracking to intercept taps before drag layers get confused
+            boardContainer.addEventListener('pointerdown', (e) => {
+                if (e.button === 2 || e.which === 3 || rightClickStartSquare) return; // Skip right-clicks
+
+                const squareEl = e.target.closest('.square-55d63');
+                if (!squareEl) return;
+
+                const square = squareEl.getAttribute('data-square');
+
+                // Case 1: Tapping the exact same highlighted piece -> Hide selection dots
+                if (selectedSquare === square) {
+                    selectedSquare = null;
+                    removeGreySquares();
+                    return;
+                }
+
+                // Case 2: Tapping a legal target dot to make a move via clicking
+                if (selectedSquare) {
+                    let move = gameEngine.move({
+                        from: selectedSquare,
+                        to: square,
+                        promotion: 'q'
+                    });
+
+                    if (move !== null) {
+                        selectedSquare = null;
+                        removeGreySquares();
+                        board.position(gameEngine.fen()); 
+                        clearUserAnnotations();
+                        return;
+                    }
+                }
+
+                // Case 3: Tapping a new piece to inspect options
+                selectedSquare = null;
+                removeGreySquares();
+                showLegalMovesForSquare(square);
+            }, true); // True forces capture layout sequencing
+        }
+
+        // Modular core helper to safely apply CSS circles/rings
+        function showLegalMovesForSquare(square) {
+            if (!square) return;
+
+            let piece = gameEngine.get(square);
+            if (!piece || piece.color !== gameEngine.turn()) return;
+
+            let moves = gameEngine.moves({
+                square: square,
+                verbose: true
+            });
+
+            if (moves.length === 0) return;
+
+            selectedSquare = square;
+            
+            // Apply source background frame
+            $('#myBoard .square-' + square).addClass('highlight-square');
+
+            // Draw target legal hints safely
+            for (let i = 0; i < moves.length; i++) {
+                let targetSquare = moves[i].to;
+                let el = $('#myBoard .square-' + targetSquare);
+                
+                if (moves[i].captured) {
+                    el.addClass('legal-hint-capture');
+                } else {
+                    el.addClass('legal-hint-square');
+                }
+            }
+        }
+
+        function removeGreySquares() {
+            // Strip the hint circles and capture rings
+            $('#myBoard .square-55d63').removeClass('legal-hint-square legal-hint-capture');
+            
+            // Only recalculate original move row highlights if we aren't actively clicking a piece
+            if (!selectedSquare) {
+                $('#myBoard .square-55d63').removeClass('highlight-square');
+                
+                if (currentMoveIndex >= 0 && moveData[currentMoveIndex] && !isUserAnalyzing) {
+                    const prevFen = currentMoveIndex === 0 ? START_FEN : moveData[currentMoveIndex - 1].fen;
+                    const changedSquares = getChangedSquares(prevFen, moveData[currentMoveIndex].fen);
+                    changedSquares.forEach(sq => $('#myBoard .square-' + sq).addClass('highlight-square'));
+                }
+            }
         }
 
         function adjustEvalBarHeight() {
@@ -721,12 +878,14 @@
             // Clean up drawing canvases and user test-variations
             clearUserAnnotations();
             isUserAnalyzing = false;
+            selectedSquare = null; // Reset visual hint states completely on navigate
 
             const isAdjacentMove = Math.abs(currentMoveIndex - index) === 1 && !isUserAnalyzing;
             currentMoveIndex = index; 
             const move = moveData[index];
 
             board.position(move.fen, isAdjacentMove);
+            gameEngine.load(move.fen); // CRITICAL: Forces Chess.js rules engine to sync with the current FEN position
             updateMaterialDisplay(move.fen);
 
             $('.best-move-arrow').remove(); 
