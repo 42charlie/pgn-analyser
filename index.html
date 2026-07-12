@@ -928,33 +928,43 @@
             const x2 = file2 * sqSize + sqSize / 2;
             const y2 = rank2 * sqSize + sqSize / 2;
 
-            const angle = Math.atan2(y2 - y1, x2 - x1);
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            const angle = Math.atan2(dy, dx);
             
-            // MATH FIX: Shorten the entire arrow system slightly so the head stays exactly on target
-            const padding = sqSize * 0.25;
-            const targetX = x2 - padding * Math.cos(angle);
-            const targetY = y2 - padding * Math.sin(angle);
-
-            const headLength = sqSize * 0.22; // Proportional arrow head size
+            // Proportional arrow sizing metrics
+            const thickness = sqSize * 0.14; 
+            const headWidth = sqSize * 0.42; 
+            const headLength = sqSize * 0.32; 
+            const padding = sqSize * 0.22; // Keeps the tip slightly back from the absolute square center
 
             ctx.save();
-            ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)'; // Modern translucent crimson red
-            ctx.fillStyle = 'rgba(239, 68, 68, 0.85)';
-            ctx.lineWidth = sqSize / 6.5;
-            ctx.lineCap = 'round';
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.82)'; // Crimson Red
+            
+            // Move origin to the starting square center and rotate in the direction of the move
+            ctx.translate(x1, y1);
+            ctx.rotate(angle);
 
-            // Draw line stem right to where the triangle head starts calculation
+            // Draw the complete arrow geometry as a unified shape outline
             ctx.beginPath();
-            ctx.moveTo(x1, y1);
-            ctx.lineTo(targetX, targetY);
-            ctx.stroke();
-
-            // Draw the triangular arrow cap perfectly locked onto the stem tip
-            ctx.beginPath();
-            ctx.moveTo(targetX + (ctx.lineWidth / 3) * Math.cos(angle), targetY + (ctx.lineWidth / 3) * Math.sin(angle));
-            ctx.lineTo(targetX - headLength * Math.cos(angle - Math.PI / 6), targetY - headLength * Math.sin(angle - Math.PI / 6));
-            ctx.lineTo(targetX - headLength * Math.cos(angle + Math.PI / 6), targetY - headLength * Math.sin(angle + Math.PI / 6));
+            // Start at the bottom left base of the stem
+            ctx.moveTo(0, -thickness / 2);
+            // Draw along the stem edge up to where the head flares out
+            ctx.lineTo(distance - padding - headLength, -thickness / 2);
+            // Flare out to the left side of the arrowhead base
+            ctx.lineTo(distance - padding - headLength, -headWidth / 2);
+            // Charge forward straight to the absolute tip point
+            ctx.lineTo(distance - padding, 0);
+            // Cut back down to the right side of the arrowhead base
+            ctx.lineTo(distance - padding - headLength, headWidth / 2);
+            // Step in to connect with the right stem edge
+            ctx.lineTo(distance - padding - headLength, thickness / 2);
+            // Draw along the right stem edge back to the base
+            ctx.lineTo(0, thickness / 2);
             ctx.closePath();
+            
+            // Fill everything as a single solid vector block (removes all seam boundaries!)
             ctx.fill();
             ctx.restore();
         }
