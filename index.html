@@ -80,6 +80,29 @@
             color: #fca5a5; 
             border: 1px solid rgba(239, 68, 68, 0.4);
         }
+        
+        /* Dynamic Drawing Overlays */
+        .board-canvas-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 20;
+        }
+        
+        /* High-Contrast Red Highlight for Brown Boards */
+        .highlight-red {
+            box-shadow: inset 0 0 0 100px rgba(239, 68, 68, 0.45) !important;
+        }
+
+        /* Prevent standard text/image selections during right-click drags */
+        #myBoard, #myBoard img {
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-user-drag: none;
+        }
 
         #moveList::-webkit-scrollbar { width: 6px; }
         #moveList::-webkit-scrollbar-track { background: #111827; }
@@ -139,6 +162,8 @@
 
                         <div id="boardContainer" class="flex-1 relative aspect-square">
                             <div id="myBoard" class="w-full h-full"></div>
+                            <!-- Canvas context layer for custom user arrows -->
+                            <canvas id="boardCanvas" class="board-canvas-layer"></canvas>
                         </div>
                     </div>
 
@@ -209,14 +234,36 @@
         // NEW: Auto-Play variables
         let autoPlayInterval = null;
 
+        let isUserAnalyzing = false;
+        let rightClickStartSquare = null;
+        let activeOrangeSquares = new Set();
+        let activeUserArrows = []; // Array of arrays: [[from, to], ...]
+
         function initBoard() {
             const cfg = {
                 position: 'start',
-                draggable: false,
-                pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+                draggable: true, // Enable dragging to test variations
+                pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
+                onDragStart: onDragStart,
+                onDrop: onDrop
             };
             board = ChessBoard('myBoard', cfg);
             adjustEvalBarHeight();
+            setupBoardCanvas();
+            setupRightClickHandlers();
+        }
+
+        // Allow any piece dragging since this is a free analysis overview sandbox
+        function onDragStart(source, piece, position, orientation) {
+            stopAutoPlay();
+            isUserAnalyzing = true;
+        }
+
+        // Capture user custom piece placements
+        function onDrop(source, target, piece, newPos, oldPos, orientation) {
+            if (source === target) return;
+            // Snap piece to position and clear drawing annotations safely
+            clearUserAnnotations();
         }
 
         function adjustEvalBarHeight() {
@@ -671,7 +718,11 @@
         function goToMove(index) {
             if (index < 0 || index >= moveData.length || !board) return;
             
-            const isAdjacentMove = Math.abs(currentMoveIndex - index) === 1;
+            // Clean up drawing canvases and user test-variations
+            clearUserAnnotations();
+            isUserAnalyzing = false;
+
+            const isAdjacentMove = Math.abs(currentMoveIndex - index) === 1 && !isUserAnalyzing;
             currentMoveIndex = index; 
             const move = moveData[index];
 
@@ -763,6 +814,150 @@
                 if (currentMoveIndex >= 0) drawArrow(moveData[currentMoveIndex].best_move);
             }
         };
+        /* Annotation Engine Subsystem - Fully Stabilized */
+        function setupBoardCanvas() {
+            const canvas = document.getElementById('boardCanvas');
+            window.addEventListener('resize', redrawCanvas);
+            setTimeout(redrawCanvas, 200);
+        }
+
+        function clearUserAnnotations() {
+            activeOrangeSquares.clear();
+            activeUserArrows = [];
+            $('#myBoard .square-55d63').removeClass('highlight-red');
+            redrawCanvas();
+        }
+
+        function setupRightClickHandlers() {
+            const boardContainer = document.getElementById('myBoard');
+            if (!boardContainer) return;
+
+            // 1. ABSOLUTE SHIELD: Block context menus globally across the board
+            boardContainer.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                return false;
+            }, true);
+
+            // 2. STABLE SEPARATION: Capture coordinates using pointer events to block piece-drags
+            boardContainer.addEventListener('pointerdown', (e) => {
+                if (e.buttons !== 2 && e.which !== 3) return; // Right-click only
+                e.preventDefault();
+                e.stopPropagation();
+
+                const squareEl = e.target.closest('.square-55d63');
+                if (squareEl) {
+                    rightClickStartSquare = squareEl.getAttribute('data-square');
+                }
+            }, true);
+
+            boardContainer.addEventListener('pointerup', (e) => {
+                // Intercept right-clicks completely before chessboard.js can see them
+                if (e.button === 2 || e.which === 3) {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    if (!rightClickStartSquare) return;
+
+                    const squareEl = e.target.closest('.square-55d63');
+                    if (!squareEl) {
+                        rightClickStartSquare = null;
+                        return;
+                    }
+
+                    const endSquare = squareEl.getAttribute('data-square');
+                    const startSquare = rightClickStartSquare;
+                    rightClickStartSquare = null;
+
+                    if (startSquare === endSquare) {
+                        // Toggle local translucent red highlight layer
+                        $(squareEl).toggleClass('highlight-red');
+                        if (activeOrangeSquares.has(startSquare)) {
+                            activeOrangeSquares.delete(startSquare);
+                        } else {
+                            activeOrangeSquares.add(startSquare);
+                        }
+                    } else if (startSquare && endSquare) {
+                        // Toggle arrow drawing coordinates
+                        const existingIdx = activeUserArrows.findIndex(arr => arr[0] === startSquare && arr[1] === endSquare);
+                        if (existingIdx > -1) {
+                            activeUserArrows.splice(existingIdx, 1);
+                        } else {
+                            activeUserArrows.push([startSquare, endSquare]);
+                        }
+                        redrawCanvas();
+                    }
+                }
+            }, true);
+        }
+
+        function redrawCanvas() {
+            const canvas = document.getElementById('boardCanvas');
+            const boardContainer = $('#myBoard');
+            if (!canvas || !boardContainer.width()) return;
+
+            canvas.width = boardContainer.width();
+            canvas.height = boardContainer.height();
+
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            activeUserArrows.forEach(arrow => {
+                drawAlternativeArrow(ctx, arrow[0], arrow[1]);
+            });
+        }
+
+        function drawAlternativeArrow(ctx, fromSq, toSq) {
+            const sqSize = $('#myBoard').width() / 8;
+            const isBlack = board.orientation() === 'black';
+            
+            const files = {a:0, b:1, c:2, d:3, e:4, f:5, g:6, h:7};
+            const ranks = {'8':0, '7':1, '6':2, '5':3, '4':4, '3':5, '2':6, '1':7};
+
+            let file1 = files[fromSq[0]], rank1 = ranks[fromSq[1]];
+            let file2 = files[toSq[0]], rank2 = ranks[toSq[1]];
+
+            if (isBlack) {
+                file1 = 7 - file1; rank1 = 7 - rank1;
+                file2 = 7 - file2; rank2 = 7 - rank2;
+            }
+
+            // Centers of the source and destination squares
+            const x1 = file1 * sqSize + sqSize / 2;
+            const y1 = rank1 * sqSize + sqSize / 2;
+            const x2 = file2 * sqSize + sqSize / 2;
+            const y2 = rank2 * sqSize + sqSize / 2;
+
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            
+            // MATH FIX: Shorten the entire arrow system slightly so the head stays exactly on target
+            const padding = sqSize * 0.25;
+            const targetX = x2 - padding * Math.cos(angle);
+            const targetY = y2 - padding * Math.sin(angle);
+
+            const headLength = sqSize * 0.22; // Proportional arrow head size
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)'; // Modern translucent crimson red
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.85)';
+            ctx.lineWidth = sqSize / 6.5;
+            ctx.lineCap = 'round';
+
+            // Draw line stem right to where the triangle head starts calculation
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(targetX, targetY);
+            ctx.stroke();
+
+            // Draw the triangular arrow cap perfectly locked onto the stem tip
+            ctx.beginPath();
+            ctx.moveTo(targetX + (ctx.lineWidth / 3) * Math.cos(angle), targetY + (ctx.lineWidth / 3) * Math.sin(angle));
+            ctx.lineTo(targetX - headLength * Math.cos(angle - Math.PI / 6), targetY - headLength * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(targetX - headLength * Math.cos(angle + Math.PI / 6), targetY - headLength * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
     </script>
 </body>
 </html>
