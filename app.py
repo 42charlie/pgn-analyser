@@ -6,9 +6,12 @@ import chess.engine
 import chess.pgn
 from fastapi import FastAPI, BackgroundTasks, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import json
 import os
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 app = FastAPI()
 
@@ -236,6 +239,10 @@ async def run_analysis(game_id: str, pgn_text: str):
     finally:
         await engine.quit()
 
+@app.get("/")
+async def serve_index():
+    return FileResponse(os.path.join(BASE_DIR, "index.html"))
+
 @app.post("/analyze")
 async def start_analysis(payload: PgnRequest, background_tasks: BackgroundTasks):
     import uuid
@@ -251,4 +258,4 @@ async def get_results(game_id: str):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("PORT", "8001")))
