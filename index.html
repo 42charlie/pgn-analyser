@@ -6,6 +6,7 @@
     <title>Minimal Chess Review</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css">
+    <link rel="stylesheet" href="/theme/mytheme.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!--icons -->
     <script src="https://code.iconify.design/iconify-icon/3.0.2/iconify-icon.min.js"></script>
@@ -66,43 +67,46 @@
         .ply-btn.active { background-color: #1f2937; border-color: #059669; }
         
         .badge {
-            padding: 2px 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 1px 5px 1px 2px;
             border-radius: 4px;
             font-size: 10px;
             font-weight: bold;
             color: white;
             letter-spacing: -0.5px;
+            white-space: nowrap;
         }
-        
-        /* Filtered Badges */
-        .badge-Great, .badge-Brilliant, .badge-Good, .badge-Missed { display: none; } 
-        
-        /* Premium Glowing Theme-Matched Badges */
-        .badge-Excellent { 
-            background-color: rgba(6, 182, 212, 0.15); 
-            color: #22d3ee; 
-            border: 1px solid rgba(6, 182, 212, 0.4);
-        } 
-        .badge-Best { 
-            background-color: rgba(59, 130, 246, 0.15); 
-            color: #60a5fa; 
-            border: 1px solid rgba(59, 130, 246, 0.4);
-        }     
-        .badge-Inaccuracy { 
-            background-color: rgba(234, 179, 8, 0.15); 
-            color: #fde047; 
-            border: 1px solid rgba(234, 179, 8, 0.4);
+        .badge img { width: 14px; height: 14px; flex-shrink: 0; }
+
+        /* Chess.com classification colors (from moves_svg_icons.html) */
+        .badge-Brilliant { background-color: rgba(38, 194, 163, 0.16); color: #26c2a3; border: 1px solid rgba(38, 194, 163, 0.45); }
+        .badge-Great { background-color: rgba(116, 155, 191, 0.16); color: #9cc0e4; border: 1px solid rgba(116, 155, 191, 0.45); }
+        .badge-Tricky { background-color: rgba(122, 102, 244, 0.18); color: #a99cff; border: 1px solid rgba(122, 102, 244, 0.45); }
+        .badge-Book { background-color: rgba(213, 164, 125, 0.16); color: #d5a47d; border: 1px solid rgba(213, 164, 125, 0.45); }
+        .badge-Best { background-color: rgba(129, 182, 76, 0.16); color: #9fd36a; border: 1px solid rgba(129, 182, 76, 0.45); }
+        .badge-Excellent { background-color: rgba(129, 182, 76, 0.12); color: #81b64c; border: 1px solid rgba(129, 182, 76, 0.35); }
+        .badge-Good { background-color: rgba(149, 183, 118, 0.14); color: #95b776; border: 1px solid rgba(149, 183, 118, 0.4); }
+        .badge-Inaccuracy { background-color: rgba(247, 198, 49, 0.15); color: #f7c631; border: 1px solid rgba(247, 198, 49, 0.45); }
+        .badge-Mistake { background-color: rgba(255, 164, 89, 0.15); color: #ffa459; border: 1px solid rgba(255, 164, 89, 0.45); }
+        .badge-Miss { background-color: rgba(107, 140, 174, 0.18); color: #9fc0e0; border: 1px solid rgba(107, 140, 174, 0.5); }
+        .badge-Blunder { background-color: rgba(250, 65, 45, 0.16); color: #fa6b5b; border: 1px solid rgba(250, 65, 45, 0.45); }
+
+        /* Chess.com glass board from the supplied theme */
+        #myBoard .board-b72b1 {
+            background-color: #8ca2ad;
+            background-image: var(--theme-board-style-image);
+            background-size: 100% 100%;
+            background-position: center;
         }
-        .badge-Mistake { 
-            background-color: rgba(249, 115, 22, 0.15); 
-            color: #fdba74; 
-            border: 1px solid rgba(249, 115, 22, 0.4);
-        }   
-        .badge-Blunder { 
-            background-color: rgba(239, 68, 68, 0.15); 
-            color: #fca5a5; 
-            border: 1px solid rgba(239, 68, 68, 0.4);
-        }
+        #myBoard .white-1e1d7,
+        #myBoard .black-1c1c1c { background-color: transparent !important; }
+        .accuracy-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+        .accuracy-card { border: 1px solid rgba(55,65,81,0.7); border-radius: 6px; padding: 4px 7px; background: rgba(17,24,39,0.55); }
+        .phase-pill { display:inline-flex; align-items:center; gap:3px; font-size:10px; color:#9ca3af; white-space:nowrap; }
+        .phase-pill img { width:12px; height:12px; }
+        .phase-pill b { color:#e5e7eb; }
         
         /* Dynamic Drawing Overlays */
         .board-canvas-layer {
@@ -145,7 +149,7 @@
         .time-pie:hover { opacity: 1; }
     </style>
 </head>
-<body class="bg-gray-950 text-gray-200 font-sans p-4 md:p-8">
+<body class="bg-gray-950 text-gray-200 font-sans p-3 md:p-4">
 
     <div class="max-w-7xl mx-auto space-y-4">
         
@@ -212,9 +216,12 @@
 
                     <div class="flex-1 bg-gray-900 border border-gray-800 rounded-xl shadow-lg flex flex-col min-h-0 overflow-hidden">
                         
-                        <div class="px-5 py-3 border-b border-gray-800 bg-gray-900 shrink-0 flex justify-between items-center gap-4">
-                            <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">Analysis Walkthrough</h3>
-                            <span id="openingName" class="text-xs font-bold text-emerald-500/70 uppercase tracking-wider truncate text-right"></span>
+                        <div class="px-5 py-2.5 border-b border-gray-800 bg-gray-900 shrink-0">
+                            <div class="flex justify-between items-center gap-4">
+                                <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">Analysis Walkthrough</h3>
+                                <span id="openingName" class="text-xs font-bold text-emerald-500/70 uppercase tracking-wider truncate text-right"></span>
+                            </div>
+                            <div id="accuracyStrip" class="accuracy-strip"></div>
                         </div>
                         
                         <div id="moveList" class="flex-1 min-h-0 overflow-y-auto pb-2 font-mono text-sm"></div>
@@ -264,12 +271,49 @@
         
         // NEW: Track the currently selected piece square for click toggling
         let selectedSquare = null;
+        let suppressMoveSound = false;
+
+        // --- Theme helpers (reads variables from chess.com/theme/mytheme.css) ---
+        function themeCssUrl(varName) {
+            const raw = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+            if (!raw) return '';
+            const m = raw.match(/url\((['"]?)(.*?)\1\)/);
+            return m ? m[2] : raw;
+        }
+
+        function playThemeSound(varName) {
+            const url = themeCssUrl(varName);
+            if (!url) return;
+            try {
+                const audio = new Audio(url);
+                audio.volume = 0.75;
+                audio.play().catch(() => {});
+            } catch (e) {}
+        }
+
+        function playSanSound(san, color) {
+            if (!san) return;
+            if (san.includes('#')) {
+                playThemeSound('--theme-sound-set-mp3-game-end');
+            } else if (san.includes('+')) {
+                playThemeSound('--theme-sound-set-mp3-move-check');
+            } else if (san.includes('x')) {
+                playThemeSound('--theme-sound-set-mp3-capture');
+            } else {
+                playThemeSound(color === 'white'
+                    ? '--theme-sound-set-mp3-move-self'
+                    : '--theme-sound-set-mp3-move-opponent');
+            }
+        }
 
         function initBoard() {
             const cfg = {
                 position: 'start',
-                draggable: true, 
-                pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
+                draggable: true,
+                pieceTheme: (piece) => {
+                    const themed = themeCssUrl(`--theme-piece-set-${piece.toLowerCase()}`);
+                    return themed || `https://images.chesscomfiles.com/chess-themes/pieces/glass/150/${piece.toLowerCase()}.png`;
+                },
                 onDragStart: onDragStart,
                 onDrop: onDrop,
                 onSnapbackEnd: onSnapbackEnd // NEW: Handles custom logic when piece snaps back
@@ -318,6 +362,7 @@
             selectedSquare = null;
             removeGreySquares();
             clearUserAnnotations();
+            playSanSound(move.san, move.color === 'w' ? 'white' : 'black');
         }
 
         // NEW: Fires automatically when an illegal drag finishes snapping back to its home square
@@ -364,6 +409,7 @@
                         removeGreySquares();
                         board.position(gameEngine.fen()); 
                         clearUserAnnotations();
+                        playSanSound(move.san, move.color === 'w' ? 'white' : 'black');
                         return;
                     }
                 }
@@ -500,11 +546,43 @@
             }, 1500);
         }
 
-        const getBadgeHtml = (classification) => {
-            if (!classification || classification === "Best") return ''; 
-            const classMap = {"Missed Win": "Missed"};
+        const getBadgeHtml = (classification, reasons) => {
+            if (!classification) return '';
+            const classMap = {"Missed Win": "Miss"};
             const name = classMap[classification] || classification;
-            return `<span class="badge badge-${name}">${name}</span>`;
+            const icon = name === "Best" ? "Best" : name;
+            const title = reasons && reasons.length ? ` title="${String(reasons[reasons.length - 1]).replace(/"/g, '&quot;')}"` : '';
+            return `<span class="badge badge-${name}"${title}><img src="/theme/icons/${icon}.svg" alt="">${name}</span>`;
+        }
+
+        const PHASE_LABELS = { opening: "Opening", middlegame: "Middlegame", endgame: "Endgame" };
+
+        function renderAccuracyStrip(data) {
+            const strip = document.getElementById("accuracyStrip");
+            if (!strip) return;
+            const s = data.summary || {};
+            const playerRow = (color, label) => {
+                const acc = color === "white" ? s.white_accuracy : s.black_accuracy;
+                const phase = (color === "white" ? s.white_phase : s.black_phase) || {};
+                const phaseHtml = ["opening", "middlegame", "endgame"].map(p => {
+                    const ph = phase[p];
+                    if (!ph || ph.accuracy === null || ph.accuracy === undefined) {
+                        return `<span class="phase-pill">${PHASE_LABELS[p]} <b>—</b></span>`;
+                    }
+                    return `<span class="phase-pill" title="${PHASE_LABELS[p]}: ${ph.accuracy}% (${ph.moves} moves)">
+                        <img src="/theme/icons/${ph.grade}.svg" alt="">${PHASE_LABELS[p]} <b>${ph.accuracy}%</b>
+                    </span>`;
+                }).join("");
+                const labelColor = color === "white" ? "text-gray-200" : "text-gray-400";
+                return `<div class="accuracy-card">
+                    <div class="flex items-baseline justify-between gap-2">
+                        <span class="text-[10px] font-bold ${labelColor}">${label} accuracy</span>
+                        <span class="text-sm font-extrabold text-emerald-400">${acc}%</span>
+                    </div>
+                    <div class="flex flex-wrap gap-x-2 gap-y-0.5 mt-0.5">${phaseHtml}</div>
+                </div>`;
+            };
+            strip.innerHTML = playerRow("white", "White") + playerRow("black", "Black");
         }
 
         const formatTime = (seconds) => {
@@ -801,7 +879,7 @@
                             <div onclick="userGoToMove(${turn.whiteIdx})" id="ply-${turn.whiteIdx}" class="ply-btn">
                                 <span style="font-weight: bold; color: #f3f4f6;">${w.san}</span>
                                 <div style="display:flex; align-items:center; gap:8px;">
-                                    ${getBadgeHtml(w.classification)}
+                                    ${getBadgeHtml(w.classification, w.reasons)}
                                     ${getTimeHtml(w.time_taken, maxTimeInGame)}
                                 </div>
                             </div>
@@ -809,7 +887,7 @@
                             <div onclick="userGoToMove(${turn.blackIdx})" id="ply-${turn.blackIdx}" class="ply-btn">
                                 <span style="font-weight: bold; color: #9ca3af;">${b.san}</span>
                                 <div style="display:flex; align-items:center; gap:8px;">
-                                    ${getBadgeHtml(b.classification)}
+                                    ${getBadgeHtml(b.classification, b.reasons)}
                                     ${getTimeHtml(b.time_taken, maxTimeInGame)}
                                 </div>
                             </div>
@@ -820,9 +898,12 @@
                 });
 
                 document.getElementById("openingName").innerText = data.summary.opening || "Standard Game";
+                renderAccuracyStrip(data);
 
                 renderGraph();
+                suppressMoveSound = true;
                 goToMove(moveData.length - 1);
+                suppressMoveSound = false;
             }, 50);
         }
 
@@ -883,13 +964,14 @@
             const isAdjacentMove = Math.abs(currentMoveIndex - index) === 1 && !isUserAnalyzing;
             currentMoveIndex = index; 
             const move = moveData[index];
+            if (!suppressMoveSound) playSanSound(move.san, move.turn);
 
             board.position(move.fen, isAdjacentMove);
             gameEngine.load(move.fen); // CRITICAL: Forces Chess.js rules engine to sync with the current FEN position
             updateMaterialDisplay(move.fen);
 
             $('.best-move-arrow').remove(); 
-            const triggerClasses = ["Inaccuracy", "Mistake", "Blunder", "Missed Win"];
+            const triggerClasses = ["Inaccuracy", "Mistake", "Blunder", "Miss", "Missed Win", "Tricky", "Great", "Brilliant"];
             if (triggerClasses.includes(move.classification)) {
                 drawArrow(move.best_move);
             }

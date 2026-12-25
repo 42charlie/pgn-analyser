@@ -1,0 +1,1160 @@
+{
+  "generated_at": "2026-12-25T13:39:35.599740+00:00",
+  "config": {
+    "depth": 12,
+    "multipv": 3,
+    "threads": 2,
+    "hash_mb": 64
+  },
+  "curated": [],
+  "real_games": [
+    {
+      "game": "https://www.chess.com/game/live/166910114456",
+      "white": "morphy1984",
+      "black": "Hikaru",
+      "white_rating": 2923,
+      "black_rating": 3418,
+      "plies": 40,
+      "accuracy": {
+        "white": {
+          "reference": 84.34,
+          "ours": 83.2,
+          "delta": -1.14
+        },
+        "black": {
+          "reference": 96.33,
+          "ours": 97.5,
+          "delta": 1.17
+        }
+      },
+      "white_performance": 2971,
+      "black_performance": 3500,
+      "classification_counts": {
+        "white": {
+          "Book": 3,
+          "Excellent": 1,
+          "Best": 7,
+          "Good": 4,
+          "Inaccuracy": 3,
+          "Mistake": 1,
+          "Blunder": 1
+        },
+        "black": {
+          "Book": 4,
+          "Excellent": 2,
+          "Best": 12,
+          "Good": 2
+        }
+      },
+      "key_moments": [
+        {
+          "ply": 9,
+          "san": "c4",
+          "turn": "white",
+          "classification": "Book",
+          "ep_loss": 0.0,
+          "best_move_san": "c4",
+          "phase": "opening",
+          "reason": "last_book_move"
+        },
+        {
+          "ply": 21,
+          "san": "Be2",
+          "turn": "white",
+          "classification": "Mistake",
+          "ep_loss": 0.113493,
+          "best_move_san": "g3",
+          "phase": "middlegame",
+          "reason": "ep_loss:0.1135"
+        },
+        {
+          "ply": 39,
+          "san": "g4",
+          "turn": "white",
+          "classification": "Blunder",
+          "ep_loss": 0.223923,
+          "best_move_san": "Nd1",
+          "phase": "middlegame",
+          "reason": "ep_loss:0.2239"
+        }
+      ],
+      "move_classifications": [
+        {
+          "ply": 1,
+          "san": "e4",
+          "classification": "Book",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "book:opening_theory"
+        },
+        {
+          "ply": 2,
+          "san": "c5",
+          "classification": "Book",
+          "base": "Excellent",
+          "ep_loss": 0.014601,
+          "classification_reason": "book:opening_theory"
+        },
+        {
+          "ply": 3,
+          "san": "Nf3",
+          "classification": "Book",
+          "base": "Excellent",
+          "ep_loss": 0.00418,
+          "classification_reason": "book:opening_theory"
+        },
+        {
+          "ply": 4,
+          "san": "e6",
+          "classification": "Book",
+          "base": "Excellent",
+          "ep_loss": 0.005212,
+          "classification_reason": "book:opening_theory"
+        },
+        {
+          "ply": 5,
+          "san": "d4",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.003115,
+          "classification_reason": "ep_loss:0.0031"
+        },
+        {
+          "ply": 6,
+          "san": "cxd4",
+          "classification": "Book",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "book:opening_theory"
+        },
+        {
+          "ply": 7,
+          "san": "Nxd4",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 8,
+          "san": "a6",
+          "classification": "Book",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "book:opening_theory"
+        },
+        {
+          "ply": 9,
+          "san": "c4",
+          "classification": "Book",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "book:opening_theory"
+        },
+        {
+          "ply": 10,
+          "san": "Nf6",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.004161,
+          "classification_reason": "ep_loss:0.0042"
+        },
+        {
+          "ply": 11,
+          "san": "Nc3",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 12,
+          "san": "Qc7",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 13,
+          "san": "f3",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.020811,
+          "classification_reason": "ep_loss:0.0208"
+        },
+        {
+          "ply": 14,
+          "san": "Nc6",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.015624,
+          "classification_reason": "ep_loss:0.0156"
+        },
+        {
+          "ply": 15,
+          "san": "Be3",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 16,
+          "san": "b6",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.020611,
+          "classification_reason": "ep_loss:0.0206"
+        },
+        {
+          "ply": 17,
+          "san": "Nxc6",
+          "classification": "Inaccuracy",
+          "base": "Inaccuracy",
+          "ep_loss": 0.05607,
+          "classification_reason": "ep_loss:0.0561"
+        },
+        {
+          "ply": 18,
+          "san": "dxc6",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 19,
+          "san": "Rc1",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.020919,
+          "classification_reason": "ep_loss:0.0209"
+        },
+        {
+          "ply": 20,
+          "san": "c5",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 21,
+          "san": "Be2",
+          "classification": "Mistake",
+          "base": "Mistake",
+          "ep_loss": 0.113493,
+          "classification_reason": "ep_loss:0.1135"
+        },
+        {
+          "ply": 22,
+          "san": "Bd6",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 23,
+          "san": "g3",
+          "classification": "Inaccuracy",
+          "base": "Inaccuracy",
+          "ep_loss": 0.073553,
+          "classification_reason": "ep_loss:0.0736"
+        },
+        {
+          "ply": 24,
+          "san": "Bb7",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 25,
+          "san": "Bf2",
+          "classification": "Inaccuracy",
+          "base": "Inaccuracy",
+          "ep_loss": 0.052403,
+          "classification_reason": "ep_loss:0.0524"
+        },
+        {
+          "ply": 26,
+          "san": "h5",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 27,
+          "san": "Qd3",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.024145,
+          "classification_reason": "ep_loss:0.0241"
+        },
+        {
+          "ply": 28,
+          "san": "h4",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 29,
+          "san": "Rg1",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 30,
+          "san": "O-O-O",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 31,
+          "san": "Qe3",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 32,
+          "san": "hxg3",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 33,
+          "san": "hxg3",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.02394,
+          "classification_reason": "ep_loss:0.0239"
+        },
+        {
+          "ply": 34,
+          "san": "Be5",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 35,
+          "san": "Rd1",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 36,
+          "san": "Rh2",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.042968,
+          "classification_reason": "ep_loss:0.0430"
+        },
+        {
+          "ply": 37,
+          "san": "Rxd8+",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 38,
+          "san": "Qxd8",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 39,
+          "san": "g4",
+          "classification": "Blunder",
+          "base": "Blunder",
+          "ep_loss": 0.223923,
+          "classification_reason": "ep_loss:0.2239"
+        },
+        {
+          "ply": 40,
+          "san": "Bd4",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        }
+      ],
+      "discrepancies": []
+    },
+    {
+      "game": "https://www.chess.com/game/live/167966251006",
+      "white": "Swiss_Fighter",
+      "black": "Hikaru",
+      "white_rating": 3006,
+      "black_rating": 3372,
+      "plies": 40,
+      "accuracy": {
+        "white": {
+          "reference": 82.89,
+          "ours": 85.2,
+          "delta": 2.31
+        },
+        "black": {
+          "reference": 93.56,
+          "ours": 90.9,
+          "delta": -2.66
+        }
+      },
+      "white_performance": 3123,
+      "black_performance": 3500,
+      "classification_counts": {
+        "white": {
+          "Book": 1,
+          "Good": 6,
+          "Inaccuracy": 1,
+          "Excellent": 5,
+          "Best": 6,
+          "Blunder": 1
+        },
+        "black": {
+          "Book": 1,
+          "Good": 4,
+          "Excellent": 3,
+          "Best": 9,
+          "Inaccuracy": 2,
+          "Brilliant": 1
+        }
+      },
+      "key_moments": [
+        {
+          "ply": 2,
+          "san": "g6",
+          "turn": "black",
+          "classification": "Book",
+          "ep_loss": 0.042758,
+          "best_move_san": "d5",
+          "phase": "opening",
+          "reason": "last_book_move"
+        },
+        {
+          "ply": 29,
+          "san": "a4",
+          "turn": "white",
+          "classification": "Blunder",
+          "ep_loss": 0.212329,
+          "best_move_san": "Qd3",
+          "phase": "middlegame",
+          "reason": "ep_loss:0.2123"
+        },
+        {
+          "ply": 32,
+          "san": "Ng4",
+          "turn": "black",
+          "classification": "Brilliant",
+          "ep_loss": 0.0,
+          "best_move_san": "Ng4",
+          "phase": "middlegame",
+          "reason": "brilliant:sacrifice"
+        }
+      ],
+      "move_classifications": [
+        {
+          "ply": 1,
+          "san": "Nf3",
+          "classification": "Book",
+          "base": "Good",
+          "ep_loss": 0.025125,
+          "classification_reason": "book:opening_theory"
+        },
+        {
+          "ply": 2,
+          "san": "g6",
+          "classification": "Book",
+          "base": "Good",
+          "ep_loss": 0.042758,
+          "classification_reason": "book:opening_theory"
+        },
+        {
+          "ply": 3,
+          "san": "d4",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.022872,
+          "classification_reason": "ep_loss:0.0229"
+        },
+        {
+          "ply": 4,
+          "san": "Bg7",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.048782,
+          "classification_reason": "ep_loss:0.0488"
+        },
+        {
+          "ply": 5,
+          "san": "g3",
+          "classification": "Inaccuracy",
+          "base": "Inaccuracy",
+          "ep_loss": 0.062409,
+          "classification_reason": "ep_loss:0.0624"
+        },
+        {
+          "ply": 6,
+          "san": "d6",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.041775,
+          "classification_reason": "ep_loss:0.0418"
+        },
+        {
+          "ply": 7,
+          "san": "e4",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.035482,
+          "classification_reason": "ep_loss:0.0355"
+        },
+        {
+          "ply": 8,
+          "san": "Bd7",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.045827,
+          "classification_reason": "ep_loss:0.0458"
+        },
+        {
+          "ply": 9,
+          "san": "Bg2",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.008272,
+          "classification_reason": "ep_loss:0.0083"
+        },
+        {
+          "ply": 10,
+          "san": "Qc8",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.006187,
+          "classification_reason": "ep_loss:0.0062"
+        },
+        {
+          "ply": 11,
+          "san": "h3",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.019659,
+          "classification_reason": "ep_loss:0.0197"
+        },
+        {
+          "ply": 12,
+          "san": "c5",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 13,
+          "san": "Nc3",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.039585,
+          "classification_reason": "ep_loss:0.0396"
+        },
+        {
+          "ply": 14,
+          "san": "cxd4",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 15,
+          "san": "Nxd4",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 16,
+          "san": "Nc6",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 17,
+          "san": "Be3",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.002092,
+          "classification_reason": "ep_loss:0.0021"
+        },
+        {
+          "ply": 18,
+          "san": "Nf6",
+          "classification": "Inaccuracy",
+          "base": "Inaccuracy",
+          "ep_loss": 0.066028,
+          "classification_reason": "ep_loss:0.0660"
+        },
+        {
+          "ply": 19,
+          "san": "Qd2",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 20,
+          "san": "O-O",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 21,
+          "san": "f4",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.010481,
+          "classification_reason": "ep_loss:0.0105"
+        },
+        {
+          "ply": 22,
+          "san": "b5",
+          "classification": "Inaccuracy",
+          "base": "Inaccuracy",
+          "ep_loss": 0.059771,
+          "classification_reason": "ep_loss:0.0598"
+        },
+        {
+          "ply": 23,
+          "san": "Ndxb5",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 24,
+          "san": "Rb8",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 25,
+          "san": "Rb1",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 26,
+          "san": "Na5",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.024971,
+          "classification_reason": "ep_loss:0.0250"
+        },
+        {
+          "ply": 27,
+          "san": "Nxa7",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.049067,
+          "classification_reason": "ep_loss:0.0491"
+        },
+        {
+          "ply": 28,
+          "san": "Qc7",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 29,
+          "san": "a4",
+          "classification": "Blunder",
+          "base": "Blunder",
+          "ep_loss": 0.212329,
+          "classification_reason": "ep_loss:0.2123"
+        },
+        {
+          "ply": 30,
+          "san": "Nc4",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 31,
+          "san": "Qf2",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.02903,
+          "classification_reason": "ep_loss:0.0290"
+        },
+        {
+          "ply": 32,
+          "san": "Ng4",
+          "classification": "Brilliant",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "brilliant:sacrifice"
+        },
+        {
+          "ply": 33,
+          "san": "hxg4",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 34,
+          "san": "Bxc3+",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 35,
+          "san": "Kf1",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.022824,
+          "classification_reason": "ep_loss:0.0228"
+        },
+        {
+          "ply": 36,
+          "san": "Nxe3+",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.012046,
+          "classification_reason": "ep_loss:0.0120"
+        },
+        {
+          "ply": 37,
+          "san": "Qxe3",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 38,
+          "san": "Bxb2",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.013417,
+          "classification_reason": "ep_loss:0.0134"
+        },
+        {
+          "ply": 39,
+          "san": "Nb5",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.018938,
+          "classification_reason": "ep_loss:0.0189"
+        },
+        {
+          "ply": 40,
+          "san": "Qxc2",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        }
+      ],
+      "discrepancies": []
+    },
+    {
+      "game": "https://www.chess.com/game/live/167970248404",
+      "white": "silentvacance",
+      "black": "Hikaru",
+      "white_rating": 2819,
+      "black_rating": 3387,
+      "plies": 37,
+      "accuracy": {
+        "white": {
+          "reference": 85.33,
+          "ours": 86.4,
+          "delta": 1.07
+        },
+        "black": {
+          "reference": 93.4,
+          "ours": 93.3,
+          "delta": -0.1
+        }
+      },
+      "white_performance": 2977,
+      "black_performance": 3500,
+      "classification_counts": {
+        "white": {
+          "Book": 1,
+          "Inaccuracy": 3,
+          "Good": 7,
+          "Best": 5,
+          "Excellent": 2,
+          "Tricky": 1
+        },
+        "black": {
+          "Book": 1,
+          "Excellent": 6,
+          "Good": 3,
+          "Best": 8
+        }
+      },
+      "key_moments": [
+        {
+          "ply": 2,
+          "san": "g6",
+          "turn": "black",
+          "classification": "Book",
+          "ep_loss": 0.040572,
+          "best_move_san": "d5",
+          "phase": "opening",
+          "reason": "last_book_move"
+        },
+        {
+          "ply": 25,
+          "san": "Qa4+",
+          "turn": "white",
+          "classification": "Tricky",
+          "ep_loss": 0.020416,
+          "best_move_san": "Qd3",
+          "phase": "middlegame",
+          "reason": "tricky:unique_threat:fork"
+        }
+      ],
+      "move_classifications": [
+        {
+          "ply": 1,
+          "san": "Nf3",
+          "classification": "Book",
+          "base": "Good",
+          "ep_loss": 0.023037,
+          "classification_reason": "book:opening_theory"
+        },
+        {
+          "ply": 2,
+          "san": "g6",
+          "classification": "Book",
+          "base": "Good",
+          "ep_loss": 0.040572,
+          "classification_reason": "book:opening_theory"
+        },
+        {
+          "ply": 3,
+          "san": "g3",
+          "classification": "Inaccuracy",
+          "base": "Inaccuracy",
+          "ep_loss": 0.052103,
+          "classification_reason": "ep_loss:0.0521"
+        },
+        {
+          "ply": 4,
+          "san": "Bg7",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.012577,
+          "classification_reason": "ep_loss:0.0126"
+        },
+        {
+          "ply": 5,
+          "san": "Bg2",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.020984,
+          "classification_reason": "ep_loss:0.0210"
+        },
+        {
+          "ply": 6,
+          "san": "d6",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.049169,
+          "classification_reason": "ep_loss:0.0492"
+        },
+        {
+          "ply": 7,
+          "san": "O-O",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.025043,
+          "classification_reason": "ep_loss:0.0250"
+        },
+        {
+          "ply": 8,
+          "san": "Bd7",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.047941,
+          "classification_reason": "ep_loss:0.0479"
+        },
+        {
+          "ply": 9,
+          "san": "d4",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 10,
+          "san": "Qc8",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.0114,
+          "classification_reason": "ep_loss:0.0114"
+        },
+        {
+          "ply": 11,
+          "san": "c4",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.003103,
+          "classification_reason": "ep_loss:0.0031"
+        },
+        {
+          "ply": 12,
+          "san": "Bh3",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.036861,
+          "classification_reason": "ep_loss:0.0369"
+        },
+        {
+          "ply": 13,
+          "san": "Nc3",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.022425,
+          "classification_reason": "ep_loss:0.0224"
+        },
+        {
+          "ply": 14,
+          "san": "Nc6",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.016225,
+          "classification_reason": "ep_loss:0.0162"
+        },
+        {
+          "ply": 15,
+          "san": "d5",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.012276,
+          "classification_reason": "ep_loss:0.0123"
+        },
+        {
+          "ply": 16,
+          "san": "Ne5",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.005127,
+          "classification_reason": "ep_loss:0.0051"
+        },
+        {
+          "ply": 17,
+          "san": "Nxe5",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.043237,
+          "classification_reason": "ep_loss:0.0432"
+        },
+        {
+          "ply": 18,
+          "san": "Bxe5",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 19,
+          "san": "Be3",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.040836,
+          "classification_reason": "ep_loss:0.0408"
+        },
+        {
+          "ply": 20,
+          "san": "h5",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.009447,
+          "classification_reason": "ep_loss:0.0094"
+        },
+        {
+          "ply": 21,
+          "san": "Bd4",
+          "classification": "Inaccuracy",
+          "base": "Inaccuracy",
+          "ep_loss": 0.086786,
+          "classification_reason": "ep_loss:0.0868"
+        },
+        {
+          "ply": 22,
+          "san": "h4",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 23,
+          "san": "Bxe5",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 24,
+          "san": "dxe5",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 25,
+          "san": "Qa4+",
+          "classification": "Tricky",
+          "base": "Good",
+          "ep_loss": 0.020416,
+          "classification_reason": "tricky:unique_threat:fork"
+        },
+        {
+          "ply": 26,
+          "san": "Kf8",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 27,
+          "san": "c5",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.045099,
+          "classification_reason": "ep_loss:0.0451"
+        },
+        {
+          "ply": 28,
+          "san": "hxg3",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 29,
+          "san": "fxg3",
+          "classification": "Inaccuracy",
+          "base": "Inaccuracy",
+          "ep_loss": 0.064425,
+          "classification_reason": "ep_loss:0.0644"
+        },
+        {
+          "ply": 30,
+          "san": "Bxg2",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 31,
+          "san": "Kxg2",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 32,
+          "san": "Qh3+",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 33,
+          "san": "Kf2",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 34,
+          "san": "Qxh2+",
+          "classification": "Excellent",
+          "base": "Excellent",
+          "ep_loss": 0.018497,
+          "classification_reason": "ep_loss:0.0185"
+        },
+        {
+          "ply": 35,
+          "san": "Ke1",
+          "classification": "Good",
+          "base": "Good",
+          "ep_loss": 0.026444,
+          "classification_reason": "ep_loss:0.0264"
+        },
+        {
+          "ply": 36,
+          "san": "Qxg3+",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        },
+        {
+          "ply": 37,
+          "san": "Kd2",
+          "classification": "Best",
+          "base": "Best",
+          "ep_loss": 0.0,
+          "classification_reason": "ep_loss:0.0000"
+        }
+      ],
+      "discrepancies": []
+    }
+  ]
+}

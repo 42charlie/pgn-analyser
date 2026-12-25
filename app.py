@@ -1,123 +1,225 @@
 import asyncio
 import io
+import json
 import math
+import os
+import re
+from dataclasses import replace
+
 import chess
 import chess.engine
 import chess.pgn
 from fastapi import FastAPI, BackgroundTasks, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-import json
-import os
+
+from review_engine import (
+    DEFAULT_CONFIG,
+    ReviewConfig,
+    assign_phases,
+    classify_move,
+    expected_points,
+    game_accuracy,
+    move_accuracy_from_ep_loss,
+    performance_rating,
+    phase_grade,
+    score_to_white_dict,
+    white_eval_cp,
+)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+THEME_DIR = os.path.join(BASE_DIR, "chess.com", "theme")
 
 app = FastAPI()
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
+if os.path.isdir(THEME_DIR):
+    app.mount("/theme", StaticFiles(directory=THEME_DIR), name="theme")
 
-# Update to your local path
-STOCKFISH_PATH = "/usr/games/stockfish" 
+
+# --- Configuration (env-configurable, per-request overridable) -------------
+def build_config(**overrides) -> ReviewConfig:
+    cfg = ReviewConfig(
+        stockfish_path=os.environ.get("STOCKFISH_PATH", "/usr/games/stockfish"),
+        depth=int(os.environ.get("ANALYSIS_DEPTH", "14")),
+        multipv=int(os.environ.get("ANALYSIS_MULTIPV", "3")),
+        threads=int(os.environ.get("ANALYSIS_THREADS", "1")),
+        hash_mb=int(os.environ.get("ANALYSIS_HASH", "64")),
+        time_limit=float(os.environ.get("ANALYSIS_TIME", "0") or 0),
+        default_rating=int(os.environ.get("DEFAULT_RATING", "1500")),
+        book_plies=int(os.environ.get("BOOK_PLIES", "20")),
+        caps2_k=float(os.environ.get("CAPS2_K", "6.0")),
+    )
+    valid = set(ReviewConfig.__dataclass_fields__.keys())
+    clean = {k: v for k, v in overrides.items() if v is not None and k in valid}
+    if clean:
+        cfg = replace(cfg, **clean)
+    return cfg
+
+
+CONFIG = build_config()
+
 analysis_results = {}
 
-#load the opening book
+# Opening book: normalized FEN -> {"eco": ..., "name": ...}
 ECO_BOOK = {}
+
+
+def normalize_book_fen(fen: str) -> str:
+    """Ignore move counters and the en-passant target for opening lookup."""
+    parts = fen.split()
+    if len(parts) < 4:
+        return fen
+    return " ".join((parts[0], parts[1], parts[2], "-"))
+
 
 def load_eco_book():
     global ECO_BOOK
     try:
-        # Read directly from your local file!
-        with open("opening.json", "r", encoding="utf-8") as f:
-            ECO_BOOK = json.load(f)
-            print("Loaded Opening Book locally from opening.json.")
+        path = os.path.join(BASE_DIR, "opening.json")
+        with open(path, "r", encoding="utf-8") as f:
+            raw = json.load(f)
+        ECO_BOOK = {normalize_book_fen(k): v for k, v in raw.items()}
+        print(f"Loaded {len(ECO_BOOK)} opening positions from opening.json.")
     except Exception as e:
-        print(f"Could not load local Opening Book: {e}")
+        print(f"Could not load opening book: {e}")
+        ECO_BOOK = {}
 
-# Load it once when the server boots up
+
 load_eco_book()
+
 
 class PgnRequest(BaseModel):
     pgn: str
+    depth: int | None = None
+    multipv: int | None = None
+    threads: int | None = None
+    hash_mb: int | None = None
+    time_limit: float | None = None
+    white_rating: int | None = None
+    black_rating: int | None = None
+    rating: int | None = None
 
-def calculate_accuracy(cp_loss: float) -> float:
-    return round(100 * math.exp(-0.005 * cp_loss), 1)
 
-def eval_to_win_chance(eval_score, turn):
-    """
-    Converts a raw engine evaluation score into a winning probability between 0.0 and 1.0.
-    Using standard logistic scaling formula (similar to Lichess model).
-    """
-    # Clamp extreme engine evaluations to avoid math overflows
-    eval_score = max(-20.0, min(20.0, eval_score))
-    
-    # Sigmoid function modeling win percentage
-    win_chance = 1 / (1 + 10 ** (-eval_score / 4.0))
-    
-    # If it is Black's turn to play, invert the percentage perspective
-    if turn == chess.BLACK:
-        return 1.0 - win_chance
-    return win_chance
+def parse_rating(value, fallback: int) -> int:
+    if value is None:
+        return fallback
+    m = re.search(r"\d+", str(value))
+    if not m:
+        return fallback
+    r = int(m.group(0))
+    if r <= 0:
+        return fallback
+    return max(100, min(3500, r))
 
-def classify_move(val_before, val_after, turn, is_only_move=False, is_good_sacrifice=False):
-    score_before = val_before / 100.0
-    score_after = val_after / 100.0
 
-    prob_before = eval_to_win_chance(score_before, turn)
-    prob_after = eval_to_win_chance(score_after, turn)
-    prob_drop = prob_before - prob_after
+def opening_from_book(fen: str):
+    val = ECO_BOOK.get(normalize_book_fen(fen))
+    if isinstance(val, str):
+        return {"name": val, "eco": None}
+    if isinstance(val, dict):
+        return {"name": val.get("name", "Standard Game"), "eco": val.get("eco")}
+    return None
 
-    # Relaxed dynamic drop gates
-    if prob_drop >= 0.25:
-        return "Blunder"        # Threw away more than 25% equity
-    elif prob_drop >= 0.15:
-        return "Mistake"        # Threw away 15% - 25% equity
-    elif prob_drop >= 0.08:
-        return "Inaccuracy"     # Threw away 8% - 15% equity
-    elif prob_drop <= 0.015:
-        return "Best"           # Wider gate for what is considered an optimal move
-    else:
-        return "Excellent"      # Perfect safe fallback
 
-def get_opening_name(game):
-    best_match = "Standard Game"
+def get_opening_info(game):
+    best = {"name": "Standard Game", "eco": None}
     board = game.board()
-    # Step through the first 12 moves (24 plies) to find the deepest known opening
-    for move in list(game.mainline_moves())[:24]:
+    for move in game.mainline_moves():
         board.push(move)
-        fen = board.fen()
-        
-        # Match the FEN string against the dictionary
-        if fen in ECO_BOOK:
-            val = ECO_BOOK[fen]
-            # Safely extract the name regardless of how the JSON is formatted
-            if isinstance(val, str):
-                best_match = val
-            elif isinstance(val, dict) and "name" in val:
-                best_match = val["name"]
+        info = opening_from_book(board.fen())
+        if info:
+            best = info
+    return best
 
-    return best_match
 
-async def run_analysis(game_id: str, pgn_text: str):
+def format_suggested_line(board: chess.Board, pv_line: list) -> str:
+    temp_board = board.copy()
+    line_moves = []
+    for i, pv_move in enumerate(pv_line[:8]):
+        if pv_move not in temp_board.legal_moves:
+            break
+        move_num = temp_board.fullmove_number
+        is_white_turn = temp_board.turn == chess.WHITE
+        san_str = temp_board.san(pv_move)
+        if is_white_turn:
+            line_moves.append(f"{move_num}. {san_str}")
+        else:
+            if i == 0:
+                line_moves.append(f"{move_num}... {san_str}")
+            else:
+                line_moves.append(san_str)
+        temp_board.push(pv_move)
+    return " ".join(line_moves)
+
+
+def format_eval(ev: dict):
+    if ev is None:
+        return 0.0
+    if ev.get("mate") is not None:
+        m = int(ev["mate"])
+        return f"{'-' if m < 0 else ''}M{abs(m)}"
+    cp = ev.get("cp") or 0
+    return round(cp / 100.0, 2)
+
+
+def _mover_score_key(ev: dict, mover_color: bool) -> float:
+    """Sort key for engine lines from the mover's point of view."""
+    if ev is None:
+        return 0.0
+    if ev.get("mate") is not None:
+        m = int(ev["mate"])
+        positive_for_white = m > 0
+        good_for_mover = positive_for_white if mover_color == chess.WHITE else not positive_for_white
+        val = 100000.0 - abs(m) * 10.0
+        return val if good_for_mover else -val
+    cp = float(ev.get("cp") or 0)
+    return cp if mover_color == chess.WHITE else -cp
+
+
+async def run_analysis(game_id: str, pgn_text: str, overrides: dict | None = None):
+    overrides = overrides or {}
+    cfg = build_config(**overrides)
     analysis_results[game_id] = {"status": "processing", "moves": [], "summary": {}}
-    
+
     pgn_io = io.StringIO(pgn_text)
     game = chess.pgn.read_game(pgn_io)
     if not game:
         analysis_results[game_id] = {"status": "failed", "error": "Invalid PGN"}
         return
 
-    board = game.board()
-    opening_name = get_opening_name(game)
+    default_rating = overrides.get("rating") or cfg.default_rating
+    white_rating = parse_rating(
+        overrides.get("white_rating") or game.headers.get("WhiteElo"), default_rating
+    )
+    black_rating = parse_rating(
+        overrides.get("black_rating") or game.headers.get("BlackElo"), default_rating
+    )
+    player_ratings = {chess.WHITE: white_rating, chess.BLACK: black_rating}
+
+    opening_info = get_opening_info(game)
     moves_to_analyze = list(game.mainline())
-    analyzed_moves = []
-    
-    # --- ADDED: TIME CONTROL PARSER ---
+    if not moves_to_analyze:
+        analysis_results[game_id] = {"status": "failed", "error": "PGN contains no moves"}
+        return
+
+    # Build the board timeline once: positions[0] = initial, positions[i+1] = after ply i
+    boards_before = []
+    boards_after = []
+    board = game.board()
+    for node in moves_to_analyze:
+        boards_before.append(board.copy(stack=False))
+        board.push(node.move)
+        boards_after.append(board.copy(stack=False))
+    positions = [game.board()] + boards_after
+
+    # Time control parsing
     base_time = None
     increment = 0
     tc = game.headers.get("TimeControl", "")
@@ -129,132 +231,328 @@ async def run_analysis(game_id: str, pgn_text: str):
             pass
     elif tc.isdigit():
         base_time = int(tc)
-
-    # Track the running clock for both players
     last_clock = {chess.WHITE: base_time, chess.BLACK: base_time}
-    
+
     try:
-        transport, engine = await chess.engine.popen_uci(STOCKFISH_PATH)
-        # Give it 2 or 4 threads to make it vastly faster, and 64MB of RAM
-        await engine.configure({"Threads": 2, "Hash": 64})
+        transport, engine = await chess.engine.popen_uci(cfg.stockfish_path)
+        await engine.configure({"Threads": cfg.threads, "Hash": cfg.hash_mb})
     except Exception as e:
         analysis_results[game_id] = {"status": "failed", "error": f"Stockfish error: {str(e)}"}
         return
 
+    engine_name = "Stockfish"
     try:
-        white_accuracies = []
-        black_accuracies = []
+        eng_id = await engine.id()
+        engine_name = eng_id.get("name", engine_name) if isinstance(eng_id, dict) else engine_name
+    except Exception:
+        pass
+
+    try:
+        if cfg.time_limit and cfg.time_limit > 0:
+            limit = chess.engine.Limit(time=cfg.time_limit)
+        else:
+            limit = chess.engine.Limit(depth=cfg.depth)
+
+        cache = {}
+
+        async def analyze_position(pos: chess.Board):
+            fen = pos.fen()
+            if fen in cache:
+                return cache[fen]
+            if pos.is_checkmate():
+                # Side to move is checkmated.
+                white_eval = {"cp": None, "mate": -1 if pos.turn == chess.WHITE else 1}
+                result = {
+                    "lines": [],
+                    "best_move": None,
+                    "white_eval": white_eval,
+                    "suggested_line": "",
+                }
+                cache[fen] = result
+                return result
+            if pos.is_stalemate() or pos.is_insufficient_material() or pos.can_claim_draw():
+                result = {
+                    "lines": [],
+                    "best_move": None,
+                    "white_eval": {"cp": 0, "mate": None},
+                    "suggested_line": "",
+                }
+                cache[fen] = result
+                return result
+            # Clear the transposition table so each position is evaluated
+            # independently and deterministically (no history/order effects).
+            try:
+                await engine.configure({"Clear Hash": None})
+            except Exception:
+                pass
+            info = await engine.analyse(pos, limit, multipv=cfg.multipv)
+            infos = [info] if isinstance(info, dict) else list(info)
+            lines = []
+            for d in infos:
+                pv = list(d.get("pv") or [])
+                if not pv:
+                    continue
+                lines.append({
+                    "move": pv[0],
+                    "pv": pv,
+                    "white_eval": score_to_white_dict(d["score"]),
+                })
+            mover_color = pos.turn
+            lines.sort(key=lambda ln: (
+                -_mover_score_key(ln["white_eval"], mover_color),
+                ln["move"].uci(),
+            ))
+            result = {
+                "lines": lines,
+                "best_move": lines[0]["move"] if lines else None,
+                "white_eval": lines[0]["white_eval"] if lines else {"cp": 0, "mate": None},
+                "suggested_line": format_suggested_line(pos, lines[0]["pv"] if lines else []),
+            }
+            cache[fen] = result
+            return result
+
+        pos_results = []
+        for pos in positions:
+            pos_results.append(await analyze_position(pos))
+
+        book_plies = []
+        for i, node in enumerate(moves_to_analyze):
+            if i < cfg.book_plies and opening_from_book(boards_after[i].fen()):
+                book_plies.append(i)
+        phases = assign_phases(boards_before, book_plies, cfg)
+
+        analyzed_moves = []
+        ep_losses = {chess.WHITE: [], chess.BLACK: []}
+        phase_losses = {
+            chess.WHITE: {"opening": [], "middlegame": [], "endgame": []},
+            chess.BLACK: {"opening": [], "middlegame": [], "endgame": []},
+        }
+        classification_counts = {
+            chess.WHITE: {},
+            chess.BLACK: {},
+        }
 
         for index, node in enumerate(moves_to_analyze):
-            turn = board.turn 
+            board_before = boards_before[index]
+            board_after = boards_after[index]
+            turn = board_before.turn
             played_move = node.move
             san_move = node.san()
+            rating = player_ratings[turn]
 
-            # --- CALCULATE REAL PLAYER THINKING TIME ---
+            # Player thinking time
             time_taken = None
             current_clock = node.clock()
-            
             if current_clock is not None:
                 if last_clock[turn] is not None:
-                    # Time spent = Old Clock - New Clock + Increment
                     time_taken = last_clock[turn] - current_clock + increment
-                    # Prevent negative display if a platform skips increment on move 1
-                    time_taken = max(0.1, time_taken) 
-                
-                # Update the running clock tracker
+                    time_taken = max(0.1, time_taken)
                 last_clock[turn] = current_clock
 
-            # Set a strict depth limit
-            depth_limit = chess.engine.Limit(depth=10)
+            before = pos_results[index]
+            after = pos_results[index + 1]
+            lines_before = before["lines"]
+            eval_before = before["white_eval"]
+            eval_after = after["white_eval"]
 
-            # 1. Eval before
-            info_before = await engine.analyse(board, depth_limit)
-            pv_line = info_before.get("pv", [])
-            best_move = pv_line[0] if pv_line else None
-            val_before = info_before["score"].white().score(mate_score=10000)
+            # Keep before/after comparison at the same search depth when the
+            # played move is one of the pre-move MultiPV lines; otherwise the
+            # child position gets one extra ply of search and a best move can
+            # look like a small loss.
+            eval_after_for_classify = eval_after
+            for ln in lines_before:
+                if ln["move"] == played_move:
+                    eval_after_for_classify = ln["white_eval"]
+                    break
 
-            # Generate a 4-move clean sequence string (e.g., "1. e4 e5 2. Nf3 Nc6")
-            suggested_line_str = ""
-            if pv_line:
-                temp_board = board.copy()
-                line_moves = []
-                # Look at the first 4 moves of the engine's top line
-                for i, pv_move in enumerate(pv_line):
-                    if pv_move in temp_board.legal_moves:
-                        move_num = temp_board.fullmove_number
-                        is_white_turn = temp_board.turn == chess.WHITE
-                        san_str = temp_board.san(pv_move)
-                        
-                        if is_white_turn:
-                            line_moves.append(f"{move_num}. {san_str}")
-                        else:
-                            # If the line starts on Black's turn, add "..." spacing
-                            if i == 0:
-                                line_moves.append(f"{move_num}... {san_str}")
-                            else:
-                                line_moves.append(san_str)
-                                
-                        temp_board.push(pv_move)
-                    else:
-                        break
-                suggested_line_str = " ".join(line_moves)
+            in_book = index in book_plies
+            last_move = moves_to_analyze[index - 1].move if index > 0 else None
+            last_move_was_capture = None
+            if index > 0 and last_move is not None:
+                last_move_was_capture = boards_before[index - 1].is_capture(last_move)
+            cls = classify_move(
+                board_before=board_before,
+                move=played_move,
+                board_after=board_after,
+                eval_before=eval_before,
+                eval_after=eval_after_for_classify,
+                lines_before=lines_before,
+                mover_color=turn,
+                rating=rating,
+                ply=index + 1,
+                in_book=in_book,
+                last_move=last_move,
+                last_move_was_capture=last_move_was_capture,
+                config=cfg,
+            )
 
-            # 2. Push move and re-analyze
-            board.push(played_move)
-            info_after = await engine.analyse(board, depth_limit)
-            val_after = info_after["score"].white().score(mate_score=10000)
+            ep_loss = cls["ep_loss"]
+            # Opening-book moves are theory and are not penalized in accuracy.
+            accuracy_ep_loss = 0.0 if cls["classification"] == "Book" else ep_loss
+            move_acc = round(move_accuracy_from_ep_loss(accuracy_ep_loss, cfg), 1)
+            ep_losses[turn].append(accuracy_ep_loss)
+            phase_losses[turn][phases[index]].append(accuracy_ep_loss)
+            classification_counts[turn][cls["classification"]] = (
+                classification_counts[turn].get(cls["classification"], 0) + 1
+            )
 
-            # 3. Stats
-            if turn == chess.WHITE:
-                cp_loss = max(0, val_before - val_after)
-                white_accuracies.append(calculate_accuracy(cp_loss))
-            else:
-                cp_loss = max(0, val_after - val_before)
-                black_accuracies.append(calculate_accuracy(cp_loss))
+            best_move = before["best_move"]
+            best_move_san = ""
+            if best_move is not None and best_move in board_before.legal_moves:
+                best_move_san = board_before.san(best_move)
 
             analyzed_moves.append({
                 "ply": index + 1,
                 "san": san_move,
                 "turn": "white" if turn == chess.WHITE else "black",
-                "fen": board.fen(),
+                "fen": board_after.fen(),
                 "best_move": best_move.uci() if best_move else "",
-                "suggested_line": suggested_line_str, # <--- ADD THIS LINE
-                "eval": val_after / 100.0 if abs(val_after) < 5000 else f"M{int(math.copysign(1, val_after) * (10000 - abs(val_after)))}",
-                "classification": classify_move(val_before, val_after, turn),
-                "time_taken": time_taken
+                "best_move_san": best_move_san,
+                "suggested_line": before["suggested_line"],
+                "eval": format_eval(eval_after),
+                "eval_before": format_eval(eval_before),
+                "eval_before_cp": white_eval_cp(eval_before),
+                "eval_after_cp": white_eval_cp(eval_after),
+                "classification": cls["classification"],
+                "classification_reason": cls["reasons"][-1] if cls["reasons"] else "",
+                "base_classification": cls["base_classification"],
+                "ep_before": cls["ep_before"],
+                "ep_after": cls["ep_after"],
+                "ep_loss": cls["ep_loss"],
+                "move_accuracy": move_acc,
+                "rank": cls["rank"],
+                "tags": cls["tags"],
+                "reasons": cls["reasons"],
+                "phase": phases[index],
+                "rating_used": rating,
+                "is_book": bool(in_book),
+                "time_taken": time_taken,
             })
+
+        white_acc = game_accuracy(ep_losses[chess.WHITE], cfg)
+        black_acc = game_accuracy(ep_losses[chess.BLACK], cfg)
+        white_perf = performance_rating(white_acc, white_rating, cfg)
+        black_perf = performance_rating(black_acc, black_rating, cfg)
+
+        def phase_summary(color):
+            out = {}
+            for phase in ("opening", "middlegame", "endgame"):
+                losses = phase_losses[color][phase]
+                if losses:
+                    acc = game_accuracy(losses, cfg)
+                    out[phase] = {"accuracy": acc, "grade": phase_grade(acc), "moves": len(losses)}
+                else:
+                    out[phase] = {"accuracy": None, "grade": None, "moves": 0}
+            return out
+
+        # Key moments: special/error classifications + last book move
+        key_classes = {"Brilliant", "Great", "Tricky", "Miss", "Blunder", "Mistake"}
+        key_moments = []
+        for m in analyzed_moves:
+            if m["classification"] in key_classes:
+                key_moments.append({
+                    "ply": m["ply"],
+                    "san": m["san"],
+                    "turn": m["turn"],
+                    "classification": m["classification"],
+                    "ep_loss": m["ep_loss"],
+                    "best_move_san": m["best_move_san"],
+                    "phase": m["phase"],
+                    "reason": m["reasons"][-1] if m["reasons"] else "",
+                })
+        if book_plies:
+            last_book_idx = max(book_plies)
+            lm = analyzed_moves[last_book_idx]
+            key_moments.append({
+                "ply": lm["ply"],
+                "san": lm["san"],
+                "turn": lm["turn"],
+                "classification": lm["classification"],
+                "ep_loss": lm["ep_loss"],
+                "best_move_san": lm["best_move_san"],
+                "phase": lm["phase"],
+                "reason": "last_book_move",
+            })
+        key_moments.sort(key=lambda x: x["ply"])
 
         analysis_results[game_id] = {
             "status": "completed",
             "summary": {
-                "white_accuracy": round(sum(white_accuracies) / len(white_accuracies), 1) if white_accuracies else 100,
-                "black_accuracy": round(sum(black_accuracies) / len(black_accuracies), 1) if black_accuracies else 100,
-                "opening": opening_name
+                "white_accuracy": white_acc,
+                "black_accuracy": black_acc,
+                "white_performance": white_perf,
+                "black_performance": black_perf,
+                "white_rating": white_rating,
+                "black_rating": black_rating,
+                "white_phase": phase_summary(chess.WHITE),
+                "black_phase": phase_summary(chess.BLACK),
+                "white_classifications": classification_counts[chess.WHITE],
+                "black_classifications": classification_counts[chess.BLACK],
+                "opening": opening_info["name"],
+                "opening_eco": opening_info["eco"],
+                "key_moments": key_moments,
+                "last_book_ply": (max(book_plies) + 1) if book_plies else None,
+                "engine": {
+                    "name": engine_name,
+                    "depth": cfg.depth,
+                    "multipv": cfg.multipv,
+                    "threads": cfg.threads,
+                    "hash_mb": cfg.hash_mb,
+                    "time_limit": cfg.time_limit,
+                },
+                "model": {
+                    "name": "Chess.com-style Classification V2 + CAPS2 approximation",
+                    "expected_points": "rating-conditioned logistic",
+                    "accuracy": f"CAPS2-inspired: 100*exp(-{cfg.caps2_k}*mean_EP_loss)",
+                    "performance": f"own_rating + {cfg.performance_slope}*(accuracy - expected_accuracy(own_rating))",
+                },
             },
-            "moves": analyzed_moves
+            "moves": analyzed_moves,
         }
 
     except Exception as e:
         analysis_results[game_id] = {"status": "failed", "error": str(e)}
     finally:
-        await engine.quit()
+        try:
+            await engine.quit()
+        except Exception:
+            pass
+
 
 @app.get("/")
 async def serve_index():
     return FileResponse(os.path.join(BASE_DIR, "index.html"))
 
+
+@app.get("/config")
+async def get_config():
+    return CONFIG.to_dict()
+
+
 @app.post("/analyze")
 async def start_analysis(payload: PgnRequest, background_tasks: BackgroundTasks):
     import uuid
     game_id = str(uuid.uuid4())[:8]
-    background_tasks.add_task(run_analysis, game_id, payload.pgn)
+    overrides = {
+        "depth": payload.depth,
+        "multipv": payload.multipv,
+        "threads": payload.threads,
+        "hash_mb": payload.hash_mb,
+        "time_limit": payload.time_limit,
+        "white_rating": payload.white_rating,
+        "black_rating": payload.black_rating,
+        "rating": payload.rating,
+    }
+    background_tasks.add_task(run_analysis, game_id, payload.pgn, overrides)
     return {"game_id": game_id, "status": "queued"}
+
 
 @app.get("/results/{game_id}")
 async def get_results(game_id: str):
     if game_id not in analysis_results:
         raise HTTPException(status_code=404, detail="Analysis ID not found")
     return analysis_results[game_id]
+
 
 if __name__ == "__main__":
     import uvicorn
