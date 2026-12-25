@@ -4,7 +4,6 @@ import json
 import math
 import os
 import re
-import shutil
 from dataclasses import replace
 
 import chess
@@ -44,28 +43,10 @@ if os.path.isdir(THEME_DIR):
     app.mount("/theme", StaticFiles(directory=THEME_DIR), name="theme")
 
 
-def resolve_stockfish_path() -> str:
-    """Prefer an explicit env path, then a local Stockfish 19 binary, then PATH/system."""
-    env_path = os.environ.get("STOCKFISH_PATH")
-    if env_path:
-        return env_path
-    candidates = [
-        os.path.join(BASE_DIR, "engines", "stockfish-19"),
-        os.path.join(BASE_DIR, "engines", "stockfish"),
-        shutil.which("stockfish19"),
-        shutil.which("stockfish"),
-        "/usr/games/stockfish",
-    ]
-    for candidate in candidates:
-        if candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK):
-            return candidate
-    return "/usr/games/stockfish"
-
-
 # --- Configuration (env-configurable, per-request overridable) -------------
 def build_config(**overrides) -> ReviewConfig:
     cfg = ReviewConfig(
-        stockfish_path=resolve_stockfish_path(),
+        stockfish_path=os.environ.get("STOCKFISH_PATH", "/usr/games/stockfish"),
         depth=int(os.environ.get("ANALYSIS_DEPTH", "14")),
         multipv=int(os.environ.get("ANALYSIS_MULTIPV", "3")),
         threads=int(os.environ.get("ANALYSIS_THREADS", "1")),
@@ -262,10 +243,7 @@ async def run_analysis(game_id: str, pgn_text: str, overrides: dict | None = Non
     engine_name = "Stockfish"
     try:
         eng_id = await engine.id()
-        if isinstance(eng_id, dict):
-            engine_name = eng_id.get("name", engine_name)
-        elif isinstance(eng_id, str):
-            engine_name = eng_id
+        engine_name = eng_id.get("name", engine_name) if isinstance(eng_id, dict) else engine_name
     except Exception:
         pass
 
