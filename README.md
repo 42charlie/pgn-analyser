@@ -85,10 +85,10 @@ The reviewer preserves the existing FastAPI/background-task pipeline.
 - **Classification V2** (`review_engine.py`): published Expected-Points ladder
   `Best 0.00`, `Excellent 0.02`, `Good 0.05`, `Inaccuracy 0.10`, `Mistake 0.20`,
   `Blunder > 0.20`; contextual rules for `Book`, `Brilliant` (sound piece
-  sacrifice), `Great` (critical swing / only good move), `Tricky` (Good or
-  Inaccuracy creating a unique hard-to-find threat), and `Miss` (winning
+  sacrifice), `Great` (critical swing / only good move), and `Miss` (winning
   position/forced mate squandered). Special rules use player rating and
-  deterministic board/SEE tactical analysis.
+  deterministic board/SEE tactical analysis. The `Tricky` heuristic is
+  disabled by default (`enable_tricky=False`).
 - **Accuracy**: CAPS2-inspired Expected-Points-loss score, not ACPL. The exact
   CAPS2 formula is unpublished; coefficients are configurable and calibrated to
   the published CAPS2 distribution and live Chess.com reference games.

@@ -79,6 +79,8 @@ class ReviewConfig:
     brilliant_max_ep_loss: float = 0.02
     great_max_ep_loss: float = 0.02
     miss_min_ep_loss: float = 0.05
+    # Tricky is disabled by default: its heuristic is not reliable enough.
+    enable_tricky: bool = False
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -551,8 +553,10 @@ def classify_move(
                 great = True
 
     # Tricky: Good or Inaccuracy that creates a difficult, unique threat
+    # (disabled by default until the heuristic is reliable)
     tricky = False
-    if not brilliant and not great and base in ("Good", "Inaccuracy") and not in_book:
+    if (config.enable_tricky and not brilliant and not great
+            and base in ("Good", "Inaccuracy") and not in_book):
         if not is_retreat(board_before, move) and not is_simple_recapture(board_before, move, last_move, last_move_was_capture):
             played_threats = detect_threats(board_before, move, board_after,
                                             mover_color, rating, last_move, last_move_was_capture)
