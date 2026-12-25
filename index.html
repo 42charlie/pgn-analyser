@@ -203,7 +203,7 @@
                     </div>
                 </div>
 
-                <div class="flex-1 w-full max-w-[750px] flex flex-col gap-4 h-[650px]">
+                <div class="flex-1 w-full max-w-[750px] flex flex-col gap-4 min-h-0">
                     
                     <div class="w-full bg-gray-900 border border-gray-800 p-2 pr-4 rounded-xl shadow-lg h-[110px] shrink-0 flex gap-2">
                         
@@ -558,7 +558,8 @@
             return `<span class="badge badge-${name}"${title}><img src="/theme/icons/${icon}.svg" alt="">${name}</span>`;
         }
 
-        const PHASE_LABELS = { opening: "Opening", middlegame: "Middlegame", endgame: "Endgame" };
+        const PHASE_LABELS = { opening: "Opening", middlegame: "Middle", endgame: "End" };
+        const PHASE_FULL_LABELS = { opening: "Opening", middlegame: "Middlegame", endgame: "Endgame" };
 
         function renderAccuracyStrip(data) {
             const strip = document.getElementById("accuracyStrip");
@@ -570,10 +571,10 @@
                 const phaseHtml = ["opening", "middlegame", "endgame"].map(p => {
                     const ph = phase[p];
                     if (!ph || ph.accuracy === null || ph.accuracy === undefined) {
-                        return `<span class="phase-pill">${PHASE_LABELS[p]} <b>—</b></span>`;
+                        return `<span class="phase-pill" title="${PHASE_FULL_LABELS[p]}">${PHASE_LABELS[p]} <b>—</b></span>`;
                     }
-                    return `<span class="phase-pill" title="${PHASE_LABELS[p]}: ${ph.accuracy}% (${ph.moves} moves)">
-                        <img src="/theme/icons/${ph.grade}.svg" alt="">${PHASE_LABELS[p]} <b>${ph.accuracy}%</b>
+                    return `<span class="phase-pill" title="${PHASE_FULL_LABELS[p]}: ${ph.accuracy}% (${ph.moves} moves)">
+                        ${PHASE_LABELS[p]} <b>${ph.accuracy}%</b>
                     </span>`;
                 }).join("");
                 const labelColor = color === "white" ? "text-gray-200" : "text-gray-400";
