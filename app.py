@@ -405,6 +405,8 @@ async def run_analysis(game_id: str, pgn_text: str, overrides: dict | None = Non
                 "ply": index + 1,
                 "san": san_move,
                 "turn": "white" if turn == chess.WHITE else "black",
+                "from_square": chess.square_name(played_move.from_square),
+                "to_square": chess.square_name(played_move.to_square),
                 "fen": board_after.fen(),
                 "best_move": best_move.uci() if best_move else "",
                 "best_move_san": best_move_san,
