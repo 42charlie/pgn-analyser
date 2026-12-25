@@ -106,10 +106,11 @@
         #myBoard .black-1c1c1c { background-color: transparent !important; }
         .accuracy-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
         .accuracy-card { border: 1px solid rgba(55,65,81,0.7); border-radius: 6px; padding: 4px 7px; background: rgba(17,24,39,0.55); }
-        .phase-pill { display:inline-flex; align-items:center; gap:2px; font-size:9px; color:#9ca3af; white-space:nowrap; }
+        .phase-pill { display:inline-flex; align-items:center; gap:5px; font-size:9px; color:#9ca3af; white-space:nowrap; }
         .phase-pill img { width:11px; height:11px; }
         .phase-pill b { color:#e5e7eb; }
-        .phase-row { display:flex; flex-wrap:nowrap; gap:5px; margin-top:2px; overflow:hidden; }
+        .phase-row { display:flex; flex-wrap:nowrap; gap:11px; margin-top:3px; overflow:hidden; }
+        .review-right-panel { height: min(712px, calc(100vh - 2rem)); }
         
         /* Dynamic Drawing Overlays */
         .board-canvas-layer {
@@ -203,7 +204,7 @@
                     </div>
                 </div>
 
-                <div class="flex-1 w-full max-w-[750px] flex flex-col gap-4 min-h-0">
+                <div class="review-right-panel flex-1 w-full max-w-[750px] flex flex-col gap-4 min-h-0">
                     
                     <div class="w-full bg-gray-900 border border-gray-800 p-2 pr-4 rounded-xl shadow-lg h-[110px] shrink-0 flex gap-2">
                         
@@ -579,7 +580,7 @@
                 }).join("");
                 const labelColor = color === "white" ? "text-gray-200" : "text-gray-400";
                 return `<div class="accuracy-card">
-                    <div class="flex items-baseline justify-between gap-2">
+                    <div class="flex items-baseline justify-between gap-3">
                         <span class="text-[10px] font-bold ${labelColor}">${label} accuracy</span>
                         <span class="text-sm font-extrabold text-emerald-400">${acc}%</span>
                     </div>
