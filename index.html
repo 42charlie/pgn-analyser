@@ -95,18 +95,21 @@
 
         /* Chess.com glass board from the supplied theme */
         #myBoard .board-b72b1 {
-            background-color: #8ca2ad;
+            background-color: transparent;
             background-image: var(--theme-board-style-image);
             background-size: 100% 100%;
             background-position: center;
+            border-color: transparent;
         }
         #myBoard .white-1e1d7,
+        #myBoard .black-3c85d,
         #myBoard .black-1c1c1c { background-color: transparent !important; }
         .accuracy-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
         .accuracy-card { border: 1px solid rgba(55,65,81,0.7); border-radius: 6px; padding: 4px 7px; background: rgba(17,24,39,0.55); }
-        .phase-pill { display:inline-flex; align-items:center; gap:3px; font-size:10px; color:#9ca3af; white-space:nowrap; }
-        .phase-pill img { width:12px; height:12px; }
+        .phase-pill { display:inline-flex; align-items:center; gap:2px; font-size:9px; color:#9ca3af; white-space:nowrap; }
+        .phase-pill img { width:11px; height:11px; }
         .phase-pill b { color:#e5e7eb; }
+        .phase-row { display:flex; flex-wrap:nowrap; gap:5px; margin-top:2px; overflow:hidden; }
         
         /* Dynamic Drawing Overlays */
         .board-canvas-layer {
@@ -579,7 +582,7 @@
                         <span class="text-[10px] font-bold ${labelColor}">${label} accuracy</span>
                         <span class="text-sm font-extrabold text-emerald-400">${acc}%</span>
                     </div>
-                    <div class="flex flex-wrap gap-x-2 gap-y-0.5 mt-0.5">${phaseHtml}</div>
+                    <div class="phase-row">${phaseHtml}</div>
                 </div>`;
             };
             strip.innerHTML = playerRow("white", "White") + playerRow("black", "Black");
