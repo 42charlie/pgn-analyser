@@ -113,11 +113,12 @@
         .review-right-panel { height: min(712px, calc(100vh - 2rem)); }
         .board-move-tag {
             position: absolute;
-            top: 1px;
-            right: 1px;
-            width: 17px;
-            height: 17px;
-            z-index: 25;
+            top: 0;
+            right: 0;
+            width: 23px;
+            height: 23px;
+            transform: translate(50%, -50%);
+            z-index: 30;
             pointer-events: none;
             filter: drop-shadow(0 1px 2px rgba(0,0,0,0.55));
         }
@@ -151,6 +152,17 @@
         #moveList::-webkit-scrollbar-thumb:hover { background: #4b5563; }
 
         .highlight-square { box-shadow: inset 0 0 0 100px rgba(234, 179, 8, 0.45) !important; }
+        .highlight-square.hl-Brilliant { box-shadow: inset 0 0 0 100px rgba(38, 194, 163, 0.45) !important; }
+        .highlight-square.hl-Great { box-shadow: inset 0 0 0 100px rgba(116, 155, 191, 0.45) !important; }
+        .highlight-square.hl-Tricky { box-shadow: inset 0 0 0 100px rgba(122, 102, 244, 0.45) !important; }
+        .highlight-square.hl-Book { box-shadow: inset 0 0 0 100px rgba(213, 164, 125, 0.45) !important; }
+        .highlight-square.hl-Best { box-shadow: inset 0 0 0 100px rgba(129, 182, 76, 0.45) !important; }
+        .highlight-square.hl-Excellent { box-shadow: inset 0 0 0 100px rgba(129, 182, 76, 0.45) !important; }
+        .highlight-square.hl-Good { box-shadow: inset 0 0 0 100px rgba(149, 183, 118, 0.45) !important; }
+        .highlight-square.hl-Inaccuracy { box-shadow: inset 0 0 0 100px rgba(247, 198, 49, 0.45) !important; }
+        .highlight-square.hl-Mistake { box-shadow: inset 0 0 0 100px rgba(255, 164, 89, 0.45) !important; }
+        .highlight-square.hl-Miss { box-shadow: inset 0 0 0 100px rgba(107, 140, 174, 0.5) !important; }
+        .highlight-square.hl-Blunder { box-shadow: inset 0 0 0 100px rgba(250, 65, 45, 0.45) !important; }
 
         .time-pie {
             width: 14px; height: 14px;
@@ -469,18 +481,28 @@
             }
         }
 
+        const HIGHLIGHT_CLASSES = "highlight-square hl-Brilliant hl-Great hl-Tricky hl-Book hl-Best hl-Excellent hl-Good hl-Inaccuracy hl-Mistake hl-Miss hl-Blunder";
+
+        function applyLastMoveHighlights(move) {
+            if (!move) return;
+            $('#myBoard .square-55d63').removeClass(HIGHLIGHT_CLASSES);
+            const prevFen = (currentMoveIndex === 0) ? START_FEN : moveData[currentMoveIndex - 1].fen;
+            const changedSquares = getChangedSquares(prevFen, move.fen);
+            const hlClass = classificationIconName(move.classification);
+            const cls = hlClass ? "highlight-square hl-" + hlClass : "highlight-square";
+            changedSquares.forEach(sq => $('#myBoard .square-' + sq).addClass(cls));
+        }
+
         function removeGreySquares() {
             // Strip the hint circles and capture rings
             $('#myBoard .square-55d63').removeClass('legal-hint-square legal-hint-capture');
             
             // Only recalculate original move row highlights if we aren't actively clicking a piece
             if (!selectedSquare) {
-                $('#myBoard .square-55d63').removeClass('highlight-square');
+                $('#myBoard .square-55d63').removeClass(HIGHLIGHT_CLASSES);
                 
                 if (currentMoveIndex >= 0 && moveData[currentMoveIndex] && !isUserAnalyzing) {
-                    const prevFen = currentMoveIndex === 0 ? START_FEN : moveData[currentMoveIndex - 1].fen;
-                    const changedSquares = getChangedSquares(prevFen, moveData[currentMoveIndex].fen);
-                    changedSquares.forEach(sq => $('#myBoard .square-' + sq).addClass('highlight-square'));
+                    applyLastMoveHighlights(moveData[currentMoveIndex]);
                 }
             }
         }
@@ -1029,14 +1051,7 @@
             //set suggested line by the engine
             document.getElementById('engineLineText').innerText = move.suggested_line;
 
-            $('#myBoard .square-55d63').removeClass('highlight-square');
-
-            const prevFen = index === 0 ? START_FEN : moveData[index - 1].fen;
-            const changedSquares = getChangedSquares(prevFen, move.fen);
-            
-            changedSquares.forEach(square => {
-                $('#myBoard .square-' + square).addClass('highlight-square');
-            });
+            applyLastMoveHighlights(move);
 
             $('.ply-btn').removeClass('active');
             $(`#ply-${index}`).addClass('active');
