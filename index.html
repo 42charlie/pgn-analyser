@@ -173,6 +173,7 @@
             opacity: 0.8; transition: opacity 0.2s;
         }
         .time-pie:hover { opacity: 1; }
+        #evalBarContainer.eval-flipped { flex-direction: column-reverse !important; }
     </style>
 </head>
 <body class="bg-gray-950 text-gray-200 font-sans p-3 md:p-4">
@@ -536,6 +537,10 @@
         function flipBoard() {
             if (board) {
                 board.flip();
+                const evalContainer = document.getElementById('evalBarContainer');
+                if (evalContainer) {
+                    evalContainer.classList.toggle('eval-flipped', board.orientation() === 'black');
+                }
                 if (currentMoveIndex >= 0) {
                     drawArrow(moveData[currentMoveIndex].best_move);
                     renderBoardMoveTag(moveData[currentMoveIndex]);
