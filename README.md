@@ -35,6 +35,21 @@ Change the port with `PORT`:
 PORT=8080 python app.py
 ```
 
+## Engine choice
+
+Chess.com's Game Review runs on its server-side Stockfish with full NNUE
+(Stockfish 18/19); Torch / Torch Human is a closed Chess.com-only engine and
+cannot be run locally. The reviewer auto-detects a local Stockfish 19 binary at
+`engines/stockfish-19` (or `engines/stockfish`) before falling back to
+`STOCKFISH_PATH` / system Stockfish, so you can drop the official Stockfish 19
+build in `engines/` for engine-version parity. Chess.com's local Analysis
+"Lite" engine is a smaller handcrafted-evaluation build; the full NNUE binary
+is closer to the server Game Review engine.
+
+To approximate Chess.com's "Maximum Time: 5 sec" profile, set
+`ANALYSIS_TIME=5` (or pass `time_limit: 5` per request); by default the
+reviewer uses deterministic depth-based search.
+
 ## Configuration
 
 Engine and model settings are configurable through environment variables or
@@ -42,7 +57,7 @@ per-request fields on `POST /analyze`:
 
 | Environment variable | Request field | Default | Meaning |
 | --- | --- | --- | --- |
-| `STOCKFISH_PATH` | — | `/usr/games/stockfish` | Engine binary |
+| `STOCKFISH_PATH` | — | auto (`engines/stockfish-19` → system) | Engine binary |
 | `ANALYSIS_DEPTH` | `depth` | `14` | Stockfish search depth |
 | `ANALYSIS_MULTIPV` | `multipv` | `3` | Number of top engine lines |
 | `ANALYSIS_THREADS` | `threads` | `1` | Engine threads |
