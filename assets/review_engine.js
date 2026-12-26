@@ -477,19 +477,25 @@
     async function loadOpeningBook() {
         if (!openingBookPromise) {
             openingBookPromise = (async () => {
-                try {
-                    const res = await fetch("/opening.json");
-                    if (!res.ok) return {};
-                    const raw = await res.json();
-                    const out = {};
-                    Object.keys(raw).forEach((k) => { out[normalizeBookFen(k)] = raw[k]; });
-                    return out;
-                } catch (e) {
-                    return {};
+                const urls = [];
+                try { urls.push(new URL("opening.json", document.baseURI).href); } catch (e) {}
+                urls.push("/opening.json");
+                for (const url of urls) {
+                    try {
+                        const res = await fetch(url);
+                        if (!res.ok) continue;
+                        const raw = await res.json();
+                        const out = {};
+                        Object.keys(raw).forEach((k) => { out[normalizeBookFen(k)] = raw[k]; });
+                        if (Object.keys(out).length) return out;
+                    } catch (e) {}
                 }
+                return {};
             })();
         }
-        return openingBookPromise;
+        const book = await openingBookPromise;
+        if (!book || !Object.keys(book).length) openingBookPromise = null;
+        return book || {};
     }
 
     function openingFromBook(book, fen) {
@@ -568,7 +574,7 @@
 
     function parseClocks(pgn) {
         const clocks = [];
-        const re = /\{\[%clk\s+(\d+):(\d+):(\d+(?:\.\d+)?)\]\}/g;
+        const re = /%clk\s+(\d+):(\d+):(\d+(?:\.\d+)?)/g;
         let m;
         while ((m = re.exec(pgn)) !== null) {
             clocks.push(parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseFloat(m[3]));
@@ -689,6 +695,13 @@
             this.multipv = multipv;
         }
 
+        async newGame() {
+            await this.init();
+            this._send("ucinewgame");
+            this._send("isready");
+            await this._waitFor((line) => line === "readyok");
+        }
+
         async analyze(fen, depth, timeLimit) {
             await this.init();
             const turn = fen.split(" ")[1] === "w" ? "w" : "b";
@@ -724,7 +737,6 @@
                 }
             };
             try {
-                this._send("ucinewgame");
                 this._send("position fen " + fen);
                 if (timeLimit && Number(timeLimit) > 0) {
                     this._send("go movetime " + Math.round(Number(timeLimit) * 1000));
@@ -807,7 +819,13 @@
         const ratings = { w: whiteRating, b: blackRating };
 
         const book = options.openingBook || await loadOpeningBook();
-        const openingInfo = getOpeningInfo(afterFens, book);
+        let openingInfo = getOpeningInfo(afterFens, book);
+        if (openingInfo.name === "Standard Game" && headers.ECOUrl) {
+            try {
+                const slug = decodeURIComponent(String(headers.ECOUrl).split("/").filter(Boolean).pop() || "");
+                if (slug) openingInfo = { name: slug.replace(/-/g, " "), eco: headers.ECO || null };
+            } catch (e) {}
+        }
         const bookPlies = [];
         for (let i = 0; i < moveObjs.length; i++) {
             if (i < config.book_plies && openingFromBook(book, afterFens[i])) bookPlies.push(i);
@@ -837,6 +855,7 @@
         progress(0, "Loading Stockfish WASM", null);
         const engine = getEngine();
         await engine.ensureMultipv(config.multipv);
+        await engine.newGame();
         checkCancelled();
 
         const stopWatcher = setInterval(() => {
