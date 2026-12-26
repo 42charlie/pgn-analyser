@@ -244,6 +244,18 @@
         }
         .settings-input:focus { border-color: #10b981; }
         .settings-input option { background: #111827; color: #e5e7eb; }
+        .feedback-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background: rgba(3, 7, 18, 0.72);
+            backdrop-filter: blur(4px);
+        }
+        .feedback-modal.open { display: flex; }
 
         @media (max-width: 767px) {
             .board-column { width: 100%; }
@@ -296,10 +308,10 @@
                    class="header-icon-btn" data-tip="Star GitHub repo" aria-label="Star GitHub repo">
                     <iconify-icon icon="mdi:github" width="19" height="19"></iconify-icon>
                 </a>
-                <a href="https://github.com/42charlie/pgn-analyser/issues/new" target="_blank" rel="noopener noreferrer"
-                   class="header-icon-btn" data-tip="Feedback / Suggestion / Report" aria-label="Feedback, suggestion, or report">
+                <button type="button" onclick="openFeedbackModal()"
+                   class="header-icon-btn" data-tip="Feedback/Report" aria-label="Feedback/Report">
                     <iconify-icon icon="mdi:bug-outline" width="19" height="19"></iconify-icon>
-                </a>
+                </button>
             </nav>
         </div>
     </header>
@@ -321,10 +333,10 @@
                    class="header-icon-btn" data-tip="Star GitHub repo" aria-label="Star GitHub repo">
                     <iconify-icon icon="mdi:github" width="19" height="19"></iconify-icon>
                 </a></p>
-              <p class="text-gray-200 mb-1 ml-2">- Suggest if you have an idea. <a href="https://github.com/42charlie/pgn-analyser/issues/new" target="_blank" rel="noopener noreferrer"
-                   class="header-icon-btn" data-tip="Feedback / Suggestion / Report" aria-label="Feedback, suggestion, or report">
+              <p class="text-gray-200 mb-1 ml-2">- Suggest if you have an idea. <button type="button" onclick="openFeedbackModal()"
+                   class="header-icon-btn" data-tip="Feedback/Report" aria-label="Feedback/Report">
                     <iconify-icon icon="mdi:bug-outline" width="19" height="19"></iconify-icon>
-                </a></p>
+                </button></p>
               <p>However you help — thank you.</p>
               <p>If you can't, you're still welcome here.</p>
             </div>
@@ -439,6 +451,28 @@
         </main>
     </div>
 
+    <div id="feedbackModal" class="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
+        <div class="w-full max-w-md bg-gray-900 border border-gray-800 rounded-xl shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-gray-800">
+                <h2 id="feedbackModalTitle" class="text-base font-bold text-gray-100">Feedback / Report</h2>
+                <button type="button" onclick="closeFeedbackModal()" class="text-gray-500 hover:text-white text-xl leading-none cursor-pointer" aria-label="Close">×</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <label class="block text-xs font-semibold text-gray-400">Title
+                    <input id="feedbackTitle" type="text" maxlength="120" class="settings-input w-full mt-1.5" placeholder="Short title">
+                </label>
+                <label class="block text-xs font-semibold text-gray-400">Message
+                    <textarea id="feedbackMessage" rows="5" class="settings-input w-full mt-1.5 resize-none" placeholder="Describe your feedback, suggestion, or bug report..."></textarea>
+                </label>
+                <div id="feedbackError" class="hidden text-xs text-red-400"></div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeFeedbackModal()" class="text-xs text-gray-300 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg px-4 py-2 transition cursor-pointer">Cancel</button>
+                    <button type="button" onclick="sendFeedback()" class="text-xs text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg px-4 py-2 font-semibold transition cursor-pointer">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.js"></script>
     <script src="/assets/review_engine.js"></script>
@@ -514,7 +548,7 @@
                 draggable: true,
                 pieceTheme: (piece) => {
                     const themed = themeCssUrl(`--theme-piece-set-${piece.toLowerCase()}`);
-                    return themed || `https://images.chesscomfiles.com/chess-themes/pieces/glass/150/${piece.toLowerCase()}.png`;
+                    return themed || `/assets/themes/glass/${piece.toLowerCase()}.png`;
                 },
                 onDragStart: onDragStart,
                 onDrop: onDrop,
@@ -751,7 +785,7 @@
             if (!sqEl.length) return;
             const reason = move.reasons && move.reasons.length ? move.reasons[move.reasons.length - 1] : name;
             const safeReason = String(reason).replace(/"/g, '&quot;');
-            sqEl.append(`<img class="board-move-tag" src="/theme/icons/${name}.svg" alt="${name}" title="${name}: ${safeReason}">`);
+            sqEl.append(`<img class="board-move-tag" src="/assets/moves/${name}.svg" alt="${name}" title="${name}: ${safeReason}">`);
         }
 
         function getCurrentEngineSettings() {
@@ -902,7 +936,7 @@
             if (name === "Good") return '';
             const icon = name === "Best" ? "Best" : name;
             const title = reasons && reasons.length ? ` title="${String(reasons[reasons.length - 1]).replace(/"/g, '&quot;')}"` : '';
-            return `<span class="badge badge-${name}"${title}><img src="/theme/icons/${icon}.svg" alt="">${name}</span>`;
+            return `<span class="badge badge-${name}"${title}><img src="/assets/moves/${icon}.svg" alt="">${name}</span>`;
         }
 
         const PHASE_LABELS = { opening: "Opening", middlegame: "Middle", endgame: "End" };
@@ -1566,6 +1600,52 @@
             // Fill everything as a single solid vector block (removes all seam boundaries!)
             ctx.fill();
             ctx.restore();
+        }
+
+        function openFeedbackModal() {
+            const modal = document.getElementById("feedbackModal");
+            if (!modal) return;
+            const error = document.getElementById("feedbackError");
+            if (error) error.classList.add("hidden");
+            modal.classList.add("open");
+            setTimeout(() => {
+                const title = document.getElementById("feedbackTitle");
+                if (title) title.focus();
+            }, 0);
+        }
+
+        function closeFeedbackModal() {
+            const modal = document.getElementById("feedbackModal");
+            if (modal) modal.classList.remove("open");
+        }
+
+        function sendFeedback() {
+            const titleEl = document.getElementById("feedbackTitle");
+            const messageEl = document.getElementById("feedbackMessage");
+            const error = document.getElementById("feedbackError");
+            const title = titleEl ? titleEl.value.trim() : "";
+            const message = messageEl ? messageEl.value.trim() : "";
+            if (!title || !message) {
+                if (error) {
+                    error.innerText = "Please add a title and a message.";
+                    error.classList.remove("hidden");
+                }
+                return;
+            }
+            const subject = encodeURIComponent("[ChessCheck] " + title);
+            const body = encodeURIComponent(message + "\n\n— Sent from ChessCheck");
+            window.location.href = "mailto:marcosdehner2@gmail.com?subject=" + subject + "&body=" + body;
+            closeFeedbackModal();
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeFeedbackModal();
+        });
+        const feedbackModalEl = document.getElementById("feedbackModal");
+        if (feedbackModalEl) {
+            feedbackModalEl.addEventListener("click", (e) => {
+                if (e.target === feedbackModalEl) closeFeedbackModal();
+            });
         }
 
         initEngineSettings();
