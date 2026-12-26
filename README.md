@@ -6,11 +6,24 @@ Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder), CAPS2-style
 accuracy, Game Performance Rating, opening names, key moments, phase grades,
 suggested lines, and clock usage.
 
+## Browser WASM engine
+
+The web UI runs **Stockfish 19 Lite single-threaded WASM** entirely in the
+browser (`assets/stockfish/stockfish-19-lite-single.js` + `.wasm`) using a Web
+Worker. No server-side Stockfish binary is required for the web app. Analysis
+settings (Fast / Balanced / Deep) run client-side, with progress and cancel
+handled locally.
+
+`opening.json` is fetched by the browser for opening names and Book move
+classification.
+
 ## Requirements
 
 - Python 3.10+
-- Stockfish at `/usr/games/stockfish` (override with `STOCKFISH_PATH`)
-- `opening.json` opening book in the project root (loaded on startup)
+- `opening.json` opening book in the project root
+- A modern browser with WebAssembly + Web Worker support
+- Server-side Stockfish at `/usr/games/stockfish` is only needed for the legacy
+  API/benchmark endpoints (`validate.py`, `benchmarks/run_benchmark.py`).
 
 ## Setup
 
@@ -69,16 +82,23 @@ Example:
 
 ## API
 
+The web UI analyzes PGNs entirely in the browser via the WASM worker. The
+FastAPI server is used for serving the page/assets and `opening.json`:
+
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/` | Serves `index.html` |
-| `GET` | `/config` | Current default model/engine configuration |
-| `POST` | `/analyze` | Queue a PGN for analysis (`{"pgn": "..."}`) |
-| `GET` | `/results/{game_id}` | Poll analysis status and results |
+| `GET` | `/opening.json` | Opening book used by browser-side review |
+| `GET` | `/config` | Default model/engine configuration |
+| `GET` | `/engine-info` | Server engine info (legacy/benchmark use) |
+| `POST` | `/analyze` | Legacy server-side analysis endpoint |
+| `GET` | `/results/{game_id}` | Legacy server-side result polling |
+| `POST` | `/cancel/{game_id}` | Legacy server-side cancel |
 
-Each position is analysed once with MultiPV; the played move is compared against
-the engine's top recommendations on the rating-conditioned Expected Points scale.
-The reviewer preserves the existing FastAPI/background-task pipeline.
+Browser analysis (`assets/review_engine.js`) mirrors `review_engine.py`:
+rating-conditioned Expected Points, Classification V2, CAPS2-style accuracy,
+performance rating, phases, opening book, and deterministic SEE-based special
+moves.
 
 ## Models
 
@@ -127,6 +147,8 @@ python -m unittest discover -s tests -v
 - `review_engine.py` — Expected Points, Classification V2, CAPS2, performance,
   tactical/sacrifice detection, phases
 - `index.html` — Browser UI (board, charts, review summary, badges, key moments)
+- `assets/review_engine.js` — Client-side Classification V2 / CAPS2 / Stockfish WASM bridge
+- `assets/stockfish/` — Stockfish 19 Lite single-threaded WASM worker files
 - `opening.json` — FEN-to-opening-name lookup table
 - `benchmarks/` — reference games, runner, and generated report
 - `validate.py` — benchmark runner using the app pipeline

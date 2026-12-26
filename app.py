@@ -631,6 +631,11 @@ async def serve_index():
     return FileResponse(os.path.join(BASE_DIR, "index.html"))
 
 
+@app.get("/opening.json")
+async def serve_opening_book():
+    return FileResponse(os.path.join(BASE_DIR, "opening.json"), media_type="application/json")
+
+
 @app.get("/config")
 async def get_config():
     return CONFIG.to_dict()

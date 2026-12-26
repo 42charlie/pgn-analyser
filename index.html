@@ -441,6 +441,7 @@
 
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.js"></script>
+    <script src="/assets/review_engine.js"></script>
     
     <script>
         const API_URL = window.location.origin;
@@ -452,9 +453,8 @@
         let evalChart = null; 
         let graphMode = 'E'; // 'E' for Evaluation, 'T' for Time
         let maxTimeInGame = 1;
-        let pollInterval = null;
-        let activeGameId = null;
-        let engineInfo = { name: "Stockfish", available: true };
+        let activeAnalysis = null;
+        let engineInfo = { name: "Stockfish 19 Lite WASM", available: true };
         let activeProfile = "balanced";
         const SETTINGS_KEY = "pgnAnalyserEngineSettings";
         const ENGINE_PROFILES = {
@@ -792,11 +792,9 @@
             activeProfile = saved && saved.profile && ENGINE_PROFILES[saved.profile] ? saved.profile : "balanced";
             updateEngineProfileUI();
             updateEngineInfoLabel();
-            try {
-                const res = await fetch(`${API_URL}/engine-info`);
-                if (res.ok) engineInfo = await res.json();
-            } catch (e) {}
-            updateEngineInfoLabel();
+            if (window.ChessReview && ChessReview.loadOpeningBook) {
+                ChessReview.loadOpeningBook();
+            }
         }
 
         function showProgress(progress) {
@@ -822,11 +820,7 @@
         }
 
         function resetAnalysisUI() {
-            if (pollInterval) {
-                clearInterval(pollInterval);
-                pollInterval = null;
-            }
-            activeGameId = null;
+            activeAnalysis = null;
             const submitBtn = document.getElementById("submitBtn");
             if (submitBtn) {
                 submitBtn.disabled = false;
@@ -841,80 +835,64 @@
         }
 
         async function cancelAnalysis() {
-            if (!activeGameId) return;
+            if (!activeAnalysis || activeAnalysis.cancelled) return;
+            activeAnalysis.cancelled = true;
             const cancelBtn = document.getElementById("cancelBtn");
             if (cancelBtn) {
                 cancelBtn.disabled = true;
                 cancelBtn.innerText = "Cancelling...";
             }
             try {
-                await fetch(`${API_URL}/cancel/${activeGameId}`, { method: "POST" });
-            } catch (e) {
-                if (cancelBtn) {
-                    cancelBtn.disabled = false;
-                    cancelBtn.innerText = "Cancel";
-                }
-            }
+                if (window.ChessReview && ChessReview.getEngine) ChessReview.getEngine().stop();
+            } catch (e) {}
         }
 
         async function submitGame() {
             const pgn = document.getElementById("pgnInput").value.trim();
             if (!pgn) return;
+            if (!window.ChessReview) {
+                showProgress({ phase: "Error: review engine failed to load", percent: 0, completed: 0, total: 0 });
+                return;
+            }
             const settings = getCurrentEngineSettings();
             const submitBtn = document.getElementById("submitBtn");
             submitBtn.disabled = true;
             submitBtn.innerText = "Analyzing...";
-            showProgress({ phase: "Queued", percent: 0, completed: 0, total: 0, elapsed: 0 });
+            showProgress({ phase: "Loading Stockfish WASM", percent: 0, completed: 0, total: 0, elapsed: 0 });
+
+            const analysis = { cancelled: false };
+            activeAnalysis = analysis;
 
             try {
-                const response = await fetch(`${API_URL}/analyze`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        pgn: pgn,
+                const result = await ChessReview.analyzeGame({
+                    pgn,
+                    config: {
                         depth: settings.depth,
-                        time_limit: settings.time_limit,
                         multipv: settings.multipv,
-                        threads: settings.threads
-                    })
+                        time_limit: settings.time_limit
+                    },
+                    onProgress: (p) => {
+                        if (!analysis.cancelled) showProgress(p);
+                    },
+                    isCancelled: () => analysis.cancelled
                 });
-                if (!response.ok) throw new Error("Request failed");
-                const data = await response.json();
-                activeGameId = data.game_id;
-                pollResults(data.game_id);
-            } catch (err) {
-                resetAnalysisUI();
-                showProgress({ phase: "Error: Backend unavailable", percent: 0, completed: 0, total: 0 });
-            }
-        }
-
-        function pollResults(gameId) {
-            if (pollInterval) clearInterval(pollInterval);
-            const tick = async () => {
-                try {
-                    const response = await fetch(`${API_URL}/results/${gameId}`);
-                    if (!response.ok) throw new Error("Results unavailable");
-                    const data = await response.json();
-
-                    if (data.status === "completed") {
-                        resetAnalysisUI();
-                        renderAnalysis(data);
-                    } else if (data.status === "failed") {
-                        resetAnalysisUI();
-                        showProgress({ phase: `Failed: ${data.error}`, percent: 0, completed: 0, total: 0 });
-                    } else if (data.status === "cancelled") {
-                        resetAnalysisUI();
-                        showProgress({ phase: "Analysis cancelled", percent: 0, completed: 0, total: 0 });
-                    } else {
-                        showProgress(data.progress || { phase: data.status === "queued" ? "Queued" : "Analyzing" });
-                    }
-                } catch (e) {
+                if (analysis.cancelled) {
                     resetAnalysisUI();
-                    showProgress({ phase: "Connection lost", percent: 0, completed: 0, total: 0 });
+                    showProgress({ phase: "Analysis cancelled", percent: 0, completed: 0, total: 0 });
+                    return;
                 }
-            };
-            tick();
-            pollInterval = setInterval(tick, 800);
+                resetAnalysisUI();
+                renderAnalysis(result);
+            } catch (err) {
+                const cancelled = analysis.cancelled || (err && err.name === "AnalysisCancelled");
+                resetAnalysisUI();
+                if (cancelled) {
+                    showProgress({ phase: "Analysis cancelled", percent: 0, completed: 0, total: 0 });
+                } else {
+                    const message = err && err.message ? err.message : "Analysis failed";
+                    showProgress({ phase: "Error: " + message, percent: 0, completed: 0, total: 0 });
+                }
+            }
         }
 
         const getBadgeHtml = (classification, reasons) => {
