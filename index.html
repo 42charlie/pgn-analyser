@@ -1361,8 +1361,15 @@
             $(`#ply-${index}`).addClass('active');
             
             const moveElement = document.getElementById(`ply-${index}`);
-            if (moveElement) {
-                moveElement.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            const moveListEl = document.getElementById("moveList");
+            if (moveElement && moveListEl) {
+                const elRect = moveElement.getBoundingClientRect();
+                const listRect = moveListEl.getBoundingClientRect();
+                if (elRect.top < listRect.top) {
+                    moveListEl.scrollTo({ top: moveListEl.scrollTop + (elRect.top - listRect.top), behavior: "smooth" });
+                } else if (elRect.bottom > listRect.bottom) {
+                    moveListEl.scrollTo({ top: moveListEl.scrollTop + (elRect.bottom - listRect.bottom), behavior: "smooth" });
+                }
             }
 
             let evalVal = parseFloat(move.eval);
