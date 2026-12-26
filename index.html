@@ -174,11 +174,45 @@
         }
         .time-pie:hover { opacity: 1; }
         #evalBarContainer.eval-flipped { flex-direction: column-reverse !important; }
+        .site-header { background-color: #101828; }
+        .settings-input {
+            background: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 6px;
+            padding: 4px 8px;
+            color: #e5e7eb;
+            font-size: 12px;
+            outline: none;
+        }
+        .settings-input:focus { border-color: #10b981; }
+        .settings-input option { background: #111827; color: #e5e7eb; }
     </style>
 </head>
-<body class="bg-gray-950 text-gray-200 font-sans p-3 md:p-4">
+<body class="bg-gray-950 text-gray-200 font-sans">
 
-    <div class="max-w-7xl mx-auto space-y-4">
+    <header class="site-header w-full border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-3 md:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <a href="/" class="flex items-center gap-2 shrink-0">
+                <img src="/assets/logo.png" alt="PGN Analyser" class="h-9 w-auto">
+            </a>
+            <nav class="flex flex-wrap items-center justify-end gap-2 text-xs">
+                <a href="https://www.buymeacoffee.com/" target="_blank" rel="noopener noreferrer"
+                   class="px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition">
+                    ☕ Buy me a coffee
+                </a>
+                <a href="https://github.com/42charlie/pgn-analyser" target="_blank" rel="noopener noreferrer"
+                   class="px-3 py-1.5 rounded-lg bg-gray-800 text-gray-200 border border-gray-700 hover:bg-gray-700 transition">
+                    ★ Star GitHub repo
+                </a>
+                <a href="https://github.com/42charlie/pgn-analyser/issues/new" target="_blank" rel="noopener noreferrer"
+                   class="px-3 py-1.5 rounded-lg bg-gray-800 text-gray-300 border border-gray-700 hover:bg-gray-700 transition">
+                    Feedback / Suggestion / Report
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto space-y-4 p-3 md:p-4">
         
         <header id="headerSection" class="bg-gray-900 border border-gray-800 rounded-xl p-5 shadow-xl transition-all duration-300">
             <div class="flex justify-between items-center gap-4 mb-4">
@@ -190,8 +224,46 @@
 
             <div id="inputArea">
                 <textarea id="pgnInput" class="w-full h-28 p-3 bg-gray-800 text-sm text-gray-100 rounded-lg border border-gray-700 focus:ring-1 focus:ring-emerald-500 outline-none resize-none" placeholder="Paste game PGN here..."></textarea>
-                <div class="flex items-center gap-4 mt-3">
-                    <button id="submitBtn" onclick="submitGame()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold py-2 px-5 rounded-lg transition cursor-pointer">Analyze Game</button>
+                <div class="flex flex-wrap items-center gap-3 mt-3">
+                    <button id="submitBtn" onclick="submitGame()" class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold py-2 px-5 rounded-lg transition cursor-pointer">Analyze Game</button>
+                    <div class="flex items-center gap-2">
+                        <label for="engineProfile" class="text-xs text-gray-400">Engine profile</label>
+                        <select id="engineProfile" class="settings-input">
+                            <option value="fast">Fast (depth 10)</option>
+                            <option value="balanced">Balanced (depth 14)</option>
+                            <option value="deep">Deep (depth 18)</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                    </div>
+                    <button type="button" id="toggleAdvanced" onclick="toggleAdvancedSettings()" class="text-xs text-gray-400 hover:text-white bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 transition cursor-pointer">Advanced</button>
+                    <span id="engineInfoLabel" class="text-[11px] text-gray-500 ml-auto truncate"></span>
+                </div>
+                <div id="advancedSettings" class="hidden mt-3 p-3 rounded-lg bg-gray-800/60 border border-gray-700 grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <label class="text-[11px] text-gray-400">Depth
+                        <input id="engineDepth" type="number" min="1" max="30" step="1" class="settings-input w-full mt-1">
+                    </label>
+                    <label class="text-[11px] text-gray-400">Max time / move (s)
+                        <input id="engineTime" type="number" min="0" max="60" step="0.5" class="settings-input w-full mt-1">
+                    </label>
+                    <label class="text-[11px] text-gray-400">MultiPV
+                        <input id="engineMultipv" type="number" min="1" max="5" step="1" class="settings-input w-full mt-1">
+                    </label>
+                    <label class="text-[11px] text-gray-400">Threads
+                        <input id="engineThreads" type="number" min="1" max="16" step="1" class="settings-input w-full mt-1">
+                    </label>
+                </div>
+                <div id="analysisProgressWrap" class="hidden mt-3">
+                    <div class="flex justify-between items-center text-xs text-gray-400">
+                        <span id="progressLabel">Analyzing...</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="h-2 bg-gray-800 rounded-full overflow-hidden mt-1">
+                        <div id="progressBar" class="h-full bg-emerald-500 transition-all duration-300" style="width:0%"></div>
+                    </div>
+                    <div class="flex justify-between items-center mt-2 gap-3">
+                        <span id="progressDetail" class="text-[11px] text-gray-500"></span>
+                        <button type="button" id="cancelBtn" onclick="cancelAnalysis()" class="text-xs text-red-300 bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 disabled:opacity-50 rounded-lg px-3 py-1.5 transition cursor-pointer">Cancel</button>
+                    </div>
                 </div>
             </div>
         </header>
@@ -287,6 +359,15 @@
         let evalChart = null; 
         let graphMode = 'E'; // 'E' for Evaluation, 'T' for Time
         let maxTimeInGame = 1;
+        let pollInterval = null;
+        let activeGameId = null;
+        let engineInfo = { name: "Stockfish", available: true };
+        const SETTINGS_KEY = "pgnAnalyserEngineSettings";
+        const ENGINE_PROFILES = {
+            fast: { depth: 10, time_limit: 0, multipv: 2, threads: 1 },
+            balanced: { depth: 14, time_limit: 0, multipv: 3, threads: 1 },
+            deep: { depth: 18, time_limit: 0, multipv: 4, threads: 1 }
+        };
 
         // GLOBAL TRACKERS
         let gameEngine = new Chess(); 
@@ -579,46 +660,224 @@
             sqEl.append(`<img class="board-move-tag" src="/theme/icons/${name}.svg" alt="${name}" title="${name}: ${safeReason}">`);
         }
 
+        function clampNumber(value, min, max, fallback) {
+            const n = Number(value);
+            if (!Number.isFinite(n)) return fallback;
+            return Math.max(min, Math.min(max, n));
+        }
+
+        function getCurrentEngineSettings() {
+            return {
+                depth: Math.round(clampNumber(document.getElementById("engineDepth")?.value, 1, 30, 14)),
+                time_limit: clampNumber(document.getElementById("engineTime")?.value, 0, 60, 0),
+                multipv: Math.round(clampNumber(document.getElementById("engineMultipv")?.value, 1, 5, 3)),
+                threads: Math.round(clampNumber(document.getElementById("engineThreads")?.value, 1, 16, 1))
+            };
+        }
+
+        function applyEngineSettings(settings) {
+            document.getElementById("engineDepth").value = settings.depth;
+            document.getElementById("engineTime").value = settings.time_limit;
+            document.getElementById("engineMultipv").value = settings.multipv;
+            document.getElementById("engineThreads").value = settings.threads;
+        }
+
+        function saveEngineSettings() {
+            const profile = document.getElementById("engineProfile").value;
+            try {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+                    profile,
+                    ...getCurrentEngineSettings()
+                }));
+            } catch (e) {}
+        }
+
+        function updateEngineInfoLabel() {
+            const label = document.getElementById("engineInfoLabel");
+            if (!label) return;
+            const s = getCurrentEngineSettings();
+            const name = engineInfo.name || "Stockfish";
+            const search = s.time_limit > 0
+                ? `${s.time_limit}s/move`
+                : `depth ${s.depth}`;
+            label.innerText = `${name} • ${search} • MultiPV ${s.multipv}`;
+        }
+
+        function toggleAdvancedSettings() {
+            document.getElementById("advancedSettings").classList.toggle("hidden");
+        }
+
+        async function initEngineSettings() {
+            let defaults = { depth: 14, time_limit: 0, multipv: 3, threads: 1 };
+            try {
+                const res = await fetch(`${API_URL}/config`);
+                if (res.ok) {
+                    const cfg = await res.json();
+                    defaults = {
+                        depth: cfg.depth ?? 14,
+                        time_limit: cfg.time_limit ?? 0,
+                        multipv: cfg.multipv ?? 3,
+                        threads: cfg.threads ?? 1
+                    };
+                }
+            } catch (e) {}
+
+            let saved = null;
+            try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null"); } catch (e) {}
+            const profile = saved && saved.profile ? saved.profile : "balanced";
+            const settings = saved ? {
+                depth: saved.depth ?? defaults.depth,
+                time_limit: saved.time_limit ?? defaults.time_limit,
+                multipv: saved.multipv ?? defaults.multipv,
+                threads: saved.threads ?? defaults.threads
+            } : defaults;
+
+            document.getElementById("engineProfile").value = ENGINE_PROFILES[profile] ? profile : (saved ? "custom" : "balanced");
+            applyEngineSettings(settings);
+
+            document.getElementById("engineProfile").addEventListener("change", (e) => {
+                const preset = ENGINE_PROFILES[e.target.value];
+                if (preset) applyEngineSettings(preset);
+                saveEngineSettings();
+                updateEngineInfoLabel();
+            });
+            ["engineDepth", "engineTime", "engineMultipv", "engineThreads"].forEach((id) => {
+                document.getElementById(id).addEventListener("input", () => {
+                    document.getElementById("engineProfile").value = "custom";
+                    saveEngineSettings();
+                    updateEngineInfoLabel();
+                });
+            });
+
+            updateEngineInfoLabel();
+            try {
+                const res = await fetch(`${API_URL}/engine-info`);
+                if (res.ok) engineInfo = await res.json();
+            } catch (e) {}
+            updateEngineInfoLabel();
+        }
+
+        function showProgress(progress) {
+            const wrap = document.getElementById("analysisProgressWrap");
+            if (!wrap) return;
+            wrap.classList.remove("hidden");
+            const p = progress || {};
+            const pct = Number.isFinite(Number(p.percent)) ? Math.max(0, Math.min(100, Number(p.percent))) : 0;
+            document.getElementById("progressBar").style.width = `${pct}%`;
+            document.getElementById("progressPercent").innerText = `${pct.toFixed(0)}%`;
+            const phase = p.phase || "Analyzing";
+            document.getElementById("progressLabel").innerText =
+                phase === "Analyzing" && p.current_san ? `Analyzing ${p.current_san}...` : `${phase}...`;
+            const parts = [];
+            if (p.total) parts.push(`${p.completed || 0}/${p.total} moves`);
+            if (p.elapsed !== undefined && p.elapsed !== null) parts.push(`${p.elapsed}s`);
+            document.getElementById("progressDetail").innerText = parts.join(" • ");
+        }
+
+        function hideProgress() {
+            const wrap = document.getElementById("analysisProgressWrap");
+            if (wrap) wrap.classList.add("hidden");
+        }
+
+        function resetAnalysisUI() {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+            activeGameId = null;
+            const submitBtn = document.getElementById("submitBtn");
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerText = "Analyze Game";
+            }
+            const cancelBtn = document.getElementById("cancelBtn");
+            if (cancelBtn) {
+                cancelBtn.disabled = false;
+                cancelBtn.innerText = "Cancel";
+            }
+            hideProgress();
+        }
+
+        async function cancelAnalysis() {
+            if (!activeGameId) return;
+            const cancelBtn = document.getElementById("cancelBtn");
+            if (cancelBtn) {
+                cancelBtn.disabled = true;
+                cancelBtn.innerText = "Cancelling...";
+            }
+            document.getElementById("statusMessage").innerText = "Cancelling analysis...";
+            try {
+                await fetch(`${API_URL}/cancel/${activeGameId}`, { method: "POST" });
+            } catch (e) {
+                document.getElementById("statusMessage").innerText = "Could not cancel analysis.";
+                if (cancelBtn) {
+                    cancelBtn.disabled = false;
+                    cancelBtn.innerText = "Cancel";
+                }
+            }
+        }
+
         async function submitGame() {
             const pgn = document.getElementById("pgnInput").value.trim();
-            if(!pgn) return;
-
+            if (!pgn) return;
+            const settings = getCurrentEngineSettings();
+            const submitBtn = document.getElementById("submitBtn");
+            submitBtn.disabled = true;
+            submitBtn.innerText = "Analyzing...";
             document.getElementById("statusMessage").innerText = "Connecting to Engine...";
-            
+            showProgress({ phase: "Queued", percent: 0, completed: 0, total: 0, elapsed: 0 });
+
             try {
                 const response = await fetch(`${API_URL}/analyze`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ pgn: pgn })
+                    body: JSON.stringify({
+                        pgn: pgn,
+                        depth: settings.depth,
+                        time_limit: settings.time_limit,
+                        multipv: settings.multipv,
+                        threads: settings.threads
+                    })
                 });
+                if (!response.ok) throw new Error("Request failed");
                 const data = await response.json();
+                activeGameId = data.game_id;
                 pollResults(data.game_id);
             } catch (err) {
+                resetAnalysisUI();
                 document.getElementById("statusMessage").innerText = "Error: Backend unavailable.";
             }
         }
 
         function pollResults(gameId) {
-            const interval = setInterval(async () => {
+            if (pollInterval) clearInterval(pollInterval);
+            const tick = async () => {
                 try {
                     const response = await fetch(`${API_URL}/results/${gameId}`);
+                    if (!response.ok) throw new Error("Results unavailable");
                     const data = await response.json();
 
                     if (data.status === "completed") {
-                        clearInterval(interval);
+                        resetAnalysisUI();
                         document.getElementById("statusMessage").innerText = "";
                         renderAnalysis(data);
                     } else if (data.status === "failed") {
-                        clearInterval(interval);
+                        resetAnalysisUI();
                         document.getElementById("statusMessage").innerText = `Failed: ${data.error}`;
+                    } else if (data.status === "cancelled") {
+                        resetAnalysisUI();
+                        document.getElementById("statusMessage").innerText = "Analysis cancelled.";
                     } else {
-                        document.getElementById("statusMessage").innerText = "Stockfish is thinking...";
+                        showProgress(data.progress || { phase: data.status === "queued" ? "Queued" : "Analyzing" });
+                        document.getElementById("statusMessage").innerText = data.status === "queued" ? "Queued..." : "Stockfish is thinking...";
                     }
                 } catch (e) {
-                    clearInterval(interval);
+                    resetAnalysisUI();
                     document.getElementById("statusMessage").innerText = "Connection lost.";
                 }
-            }, 1500);
+            };
+            tick();
+            pollInterval = setInterval(tick, 800);
         }
 
         const getBadgeHtml = (classification, reasons) => {
@@ -1283,6 +1542,8 @@
             ctx.fill();
             ctx.restore();
         }
+
+        initEngineSettings();
     </script>
 </body>
 </html>

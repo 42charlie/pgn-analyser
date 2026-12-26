@@ -4,6 +4,7 @@ import json
 import math
 import os
 import re
+import time
 from dataclasses import replace
 
 import chess
@@ -31,6 +32,7 @@ from review_engine import (
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 THEME_DIR = os.path.join(BASE_DIR, "chess.com", "theme")
+ASSETS_DIR = os.path.join(BASE_DIR, "assets")
 
 app = FastAPI()
 app.add_middleware(
@@ -41,6 +43,8 @@ app.add_middleware(
 )
 if os.path.isdir(THEME_DIR):
     app.mount("/theme", StaticFiles(directory=THEME_DIR), name="theme")
+if os.path.isdir(ASSETS_DIR):
+    app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 
 
 # --- Configuration (env-configurable, per-request overridable) -------------
@@ -66,6 +70,24 @@ def build_config(**overrides) -> ReviewConfig:
 CONFIG = build_config()
 
 analysis_results = {}
+cancelled_games = set()
+engine_info_cache = {}
+MAX_STORED_RESULTS = 25
+
+
+class AnalysisCancelled(Exception):
+    pass
+
+
+def prune_analysis_results():
+    """Drop old finished results so long-running servers do not leak memory."""
+    if len(analysis_results) <= MAX_STORED_RESULTS:
+        return
+    for gid in list(analysis_results.keys()):
+        if len(analysis_results) <= MAX_STORED_RESULTS:
+            break
+        if analysis_results[gid].get("status") not in ("processing", "queued"):
+            analysis_results.pop(gid, None)
 
 # Opening book: normalized FEN -> {"eco": ..., "name": ...}
 ECO_BOOK = {}
@@ -186,7 +208,30 @@ def _mover_score_key(ev: dict, mover_color: bool) -> float:
 async def run_analysis(game_id: str, pgn_text: str, overrides: dict | None = None):
     overrides = overrides or {}
     cfg = build_config(**overrides)
-    analysis_results[game_id] = {"status": "processing", "moves": [], "summary": {}}
+    started_at = time.time()
+    analysis_results[game_id] = {
+        "status": "processing",
+        "progress": {
+            "completed": 0,
+            "total": 0,
+            "percent": 0,
+            "phase": "Parsing PGN",
+            "current_san": None,
+            "elapsed": 0,
+        },
+        "moves": [],
+        "summary": {},
+    }
+    if game_id in cancelled_games:
+        analysis_results[game_id] = {
+            "status": "cancelled",
+            "error": "Analysis cancelled",
+            "progress": {"completed": 0, "total": 0, "percent": 0, "phase": "Cancelled", "current_san": None, "elapsed": 0},
+            "moves": [],
+            "summary": {},
+        }
+        cancelled_games.discard(game_id)
+        return
 
     pgn_io = io.StringIO(pgn_text)
     game = chess.pgn.read_game(pgn_io)
@@ -208,6 +253,30 @@ async def run_analysis(game_id: str, pgn_text: str, overrides: dict | None = Non
     if not moves_to_analyze:
         analysis_results[game_id] = {"status": "failed", "error": "PGN contains no moves"}
         return
+
+    total_moves = len(moves_to_analyze)
+
+    def check_cancelled():
+        if game_id in cancelled_games:
+            raise AnalysisCancelled()
+
+    def update_progress(completed: int, phase: str, current_san=None):
+        result = analysis_results.get(game_id)
+        if result is None:
+            return
+        total = total_moves
+        pct = round((completed / total) * 100, 1) if total else 0
+        result["status"] = "processing"
+        result["progress"] = {
+            "completed": completed,
+            "total": total,
+            "percent": pct,
+            "phase": phase,
+            "current_san": current_san,
+            "elapsed": round(time.time() - started_at, 1),
+        }
+
+    update_progress(0, "Starting engine")
 
     # Build the board timeline once: positions[0] = initial, positions[i+1] = after ply i
     boards_before = []
@@ -242,8 +311,11 @@ async def run_analysis(game_id: str, pgn_text: str, overrides: dict | None = Non
 
     engine_name = "Stockfish"
     try:
-        eng_id = await engine.id()
-        engine_name = eng_id.get("name", engine_name) if isinstance(eng_id, dict) else engine_name
+        eng_id = engine.id() if callable(engine.id) else engine.id
+        if isinstance(eng_id, dict):
+            engine_name = eng_id.get("name", engine_name)
+        elif isinstance(eng_id, str):
+            engine_name = eng_id
     except Exception:
         pass
 
@@ -311,9 +383,17 @@ async def run_analysis(game_id: str, pgn_text: str, overrides: dict | None = Non
             cache[fen] = result
             return result
 
+        check_cancelled()
         pos_results = []
-        for pos in positions:
+        for pos_idx, pos in enumerate(positions):
+            check_cancelled()
             pos_results.append(await analyze_position(pos))
+            completed = min(pos_idx, total_moves)
+            current_idx = min(max(pos_idx - 1, 0), total_moves - 1)
+            current_san = moves_to_analyze[current_idx].san() if total_moves else None
+            update_progress(completed, "Analyzing", current_san)
+        check_cancelled()
+        update_progress(total_moves, "Classifying moves")
 
         book_plies = []
         for i, node in enumerate(moves_to_analyze):
@@ -333,6 +413,7 @@ async def run_analysis(game_id: str, pgn_text: str, overrides: dict | None = Non
         }
 
         for index, node in enumerate(moves_to_analyze):
+            check_cancelled()
             board_before = boards_before[index]
             board_after = boards_after[index]
             turn = board_before.turn
@@ -479,6 +560,14 @@ async def run_analysis(game_id: str, pgn_text: str, overrides: dict | None = Non
 
         analysis_results[game_id] = {
             "status": "completed",
+            "progress": {
+                "completed": total_moves,
+                "total": total_moves,
+                "percent": 100,
+                "phase": "Completed",
+                "current_san": None,
+                "elapsed": round(time.time() - started_at, 1),
+            },
             "summary": {
                 "white_accuracy": white_acc,
                 "black_accuracy": black_acc,
@@ -512,9 +601,25 @@ async def run_analysis(game_id: str, pgn_text: str, overrides: dict | None = Non
             "moves": analyzed_moves,
         }
 
+    except AnalysisCancelled:
+        analysis_results[game_id] = {
+            "status": "cancelled",
+            "error": "Analysis cancelled",
+            "progress": {
+                "completed": analysis_results.get(game_id, {}).get("progress", {}).get("completed", 0),
+                "total": total_moves,
+                "percent": analysis_results.get(game_id, {}).get("progress", {}).get("percent", 0),
+                "phase": "Cancelled",
+                "current_san": None,
+                "elapsed": round(time.time() - started_at, 1),
+            },
+            "moves": [],
+            "summary": {},
+        }
     except Exception as e:
         analysis_results[game_id] = {"status": "failed", "error": str(e)}
     finally:
+        cancelled_games.discard(game_id)
         try:
             await engine.quit()
         except Exception:
@@ -531,10 +636,50 @@ async def get_config():
     return CONFIG.to_dict()
 
 
+async def get_engine_info(path: str):
+    if path in engine_info_cache:
+        return engine_info_cache[path]
+    info = {"name": "Unavailable", "path": path, "available": False}
+    try:
+        transport, engine = await chess.engine.popen_uci(path)
+        try:
+            eng_id = engine.id() if callable(engine.id) else engine.id
+            if isinstance(eng_id, dict):
+                info["name"] = eng_id.get("name", "Stockfish")
+            elif isinstance(eng_id, str):
+                info["name"] = eng_id
+            info["available"] = True
+        finally:
+            await engine.quit()
+    except Exception as e:
+        info["error"] = str(e)
+    engine_info_cache[path] = info
+    return info
+
+
+@app.get("/engine-info")
+async def engine_info():
+    return await get_engine_info(CONFIG.stockfish_path)
+
+
 @app.post("/analyze")
 async def start_analysis(payload: PgnRequest, background_tasks: BackgroundTasks):
     import uuid
+    prune_analysis_results()
     game_id = str(uuid.uuid4())[:8]
+    analysis_results[game_id] = {
+        "status": "queued",
+        "progress": {
+            "completed": 0,
+            "total": 0,
+            "percent": 0,
+            "phase": "Queued",
+            "current_san": None,
+            "elapsed": 0,
+        },
+        "moves": [],
+        "summary": {},
+    }
     overrides = {
         "depth": payload.depth,
         "multipv": payload.multipv,
@@ -547,6 +692,17 @@ async def start_analysis(payload: PgnRequest, background_tasks: BackgroundTasks)
     }
     background_tasks.add_task(run_analysis, game_id, payload.pgn, overrides)
     return {"game_id": game_id, "status": "queued"}
+
+
+@app.post("/cancel/{game_id}")
+async def cancel_analysis(game_id: str):
+    if game_id not in analysis_results:
+        raise HTTPException(status_code=404, detail="Analysis ID not found")
+    status = analysis_results[game_id].get("status")
+    if status in ("queued", "processing"):
+        cancelled_games.add(game_id)
+        return {"game_id": game_id, "status": "cancelling"}
+    return {"game_id": game_id, "status": status}
 
 
 @app.get("/results/{game_id}")
