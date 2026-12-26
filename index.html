@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Minimal Chess Review</title>
+    <title>ChessCheck — Free Chess Reviews</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css">
     <link rel="stylesheet" href="/theme/mytheme.css">
@@ -175,6 +175,59 @@
         .time-pie:hover { opacity: 1; }
         #evalBarContainer.eval-flipped { flex-direction: column-reverse !important; }
         .site-header { background-color: #101828; }
+        .header-icon-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid #374151;
+            background: #1f2937;
+            color: #9ca3af;
+            transition: all 0.15s;
+        }
+        .header-icon-btn:hover { color: #fff; border-color: #4b5563; background: #374151; }
+        .header-icon-btn.coffee { color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.12); }
+        .header-icon-btn.coffee:hover { background: rgba(245, 158, 11, 0.22); border-color: rgba(245, 158, 11, 0.55); }
+        .header-icon-btn::after {
+            content: attr(data-tip);
+            position: absolute;
+            top: calc(100% + 7px);
+            right: 0;
+            background: #111827;
+            color: #e5e7eb;
+            border: 1px solid #374151;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 11px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-3px);
+            transition: opacity 0.15s, transform 0.15s;
+            z-index: 60;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+        }
+        .header-icon-btn:hover::after { opacity: 1; transform: translateY(0); }
+        .profile-btn {
+            background: #1f2937;
+            border: 1px solid #374151;
+            color: #9ca3af;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            transition: all 0.15s;
+            cursor: pointer;
+        }
+        .profile-btn:hover { color: #e5e7eb; border-color: #4b5563; background: #273244; }
+        .profile-btn.active {
+            background: rgba(16, 185, 129, 0.15);
+            border-color: rgba(16, 185, 129, 0.6);
+            color: #34d399;
+            font-weight: 600;
+        }
         .settings-input {
             background: #1f2937;
             border: 1px solid #374151;
@@ -193,20 +246,20 @@
     <header class="site-header w-full border-b border-gray-800">
         <div class="max-w-7xl mx-auto px-3 md:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <a href="/" class="flex items-center gap-2 shrink-0">
-                <img src="/assets/logo.png" alt="PGN Analyser" class="h-9 w-auto">
+                <img src="/assets/logo.png" alt="ChessCheck" class="h-9 w-auto">
             </a>
-            <nav class="flex flex-wrap items-center justify-end gap-2 text-xs">
+            <nav class="flex items-center justify-end gap-2">
                 <a href="https://www.buymeacoffee.com/" target="_blank" rel="noopener noreferrer"
-                   class="px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition">
-                    ☕ Buy me a coffee
+                   class="header-icon-btn coffee" data-tip="Buy me a coffee" aria-label="Buy me a coffee" title="Buy me a coffee">
+                    <iconify-icon icon="mdi:coffee" width="19" height="19"></iconify-icon>
                 </a>
                 <a href="https://github.com/42charlie/pgn-analyser" target="_blank" rel="noopener noreferrer"
-                   class="px-3 py-1.5 rounded-lg bg-gray-800 text-gray-200 border border-gray-700 hover:bg-gray-700 transition">
-                    ★ Star GitHub repo
+                   class="header-icon-btn" data-tip="Star GitHub repo" aria-label="Star GitHub repo" title="Star GitHub repo">
+                    <iconify-icon icon="mdi:github" width="19" height="19"></iconify-icon>
                 </a>
                 <a href="https://github.com/42charlie/pgn-analyser/issues/new" target="_blank" rel="noopener noreferrer"
-                   class="px-3 py-1.5 rounded-lg bg-gray-800 text-gray-300 border border-gray-700 hover:bg-gray-700 transition">
-                    Feedback / Suggestion / Report
+                   class="header-icon-btn" data-tip="Feedback / Suggestion / Report" aria-label="Feedback, suggestion, or report" title="Feedback / Suggestion / Report">
+                    <iconify-icon icon="mdi:bug-outline" width="19" height="19"></iconify-icon>
                 </a>
             </nav>
         </div>
@@ -217,23 +270,34 @@
         <header id="headerSection" class="bg-gray-900 border border-gray-800 rounded-xl p-5 shadow-xl transition-all duration-300">
             <div class="flex justify-between items-center gap-4 mb-4">
                 <h1 class="text-xl font-bold flex items-center gap-2">
-                    <span class="text-emerald-400">♟️</span> Local Engine Review
+                    <span class="text-emerald-400">♟️</span> ChessCheck
                 </h1>
                 <span id="statusMessage" class="text-amber-400 text-sm font-medium"></span>
             </div>
+
+            <section class="mb-4 rounded-xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/25 via-gray-900 to-gray-900 p-4">
+                <p class="text-sm md:text-base font-bold text-emerald-400">
+                    ChessCheck. Free chess reviews. No ads. No paywalls. No pay-to-win.
+                </p>
+                <div class="mt-2 space-y-1.5 text-xs md:text-sm leading-relaxed text-gray-400">
+                    <p>I got tired of platforms forcing you to pay or watch ads just to enjoy chess. So I built this instead — every review, free for everyone, forever.</p>
+                    <p>But this isn't my site. It's ours. The chess community owns it — I just wrote the code.</p>
+                    <p>Got an idea to make it better? Look at the top-right — there's a suggestion button right next to the donate one. Tell me. This is your app too.</p>
+                    <p class="text-gray-300">If you like it, donate. If not, enjoy it anyway. That's the whole deal.</p>
+                </div>
+            </section>
 
             <div id="inputArea">
                 <textarea id="pgnInput" class="w-full h-28 p-3 bg-gray-800 text-sm text-gray-100 rounded-lg border border-gray-700 focus:ring-1 focus:ring-emerald-500 outline-none resize-none" placeholder="Paste game PGN here..."></textarea>
                 <div class="flex flex-wrap items-center gap-3 mt-3">
                     <button id="submitBtn" onclick="submitGame()" class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold py-2 px-5 rounded-lg transition cursor-pointer">Analyze Game</button>
                     <div class="flex items-center gap-2">
-                        <label for="engineProfile" class="text-xs text-gray-400">Engine profile</label>
-                        <select id="engineProfile" class="settings-input">
-                            <option value="fast">Fast (depth 10)</option>
-                            <option value="balanced">Balanced (depth 14)</option>
-                            <option value="deep">Deep (depth 18)</option>
-                            <option value="custom">Custom</option>
-                        </select>
+                        <span class="text-xs text-gray-400">Profile</span>
+                        <div id="profileButtons" class="flex items-center gap-1.5">
+                            <button type="button" class="profile-btn" data-profile="fast" onclick="selectEngineProfile('fast')">Fast</button>
+                            <button type="button" class="profile-btn active" data-profile="balanced" onclick="selectEngineProfile('balanced')">Balanced</button>
+                            <button type="button" class="profile-btn" data-profile="deep" onclick="selectEngineProfile('deep')">Deep</button>
+                        </div>
                     </div>
                     <button type="button" id="toggleAdvanced" onclick="toggleAdvancedSettings()" class="text-xs text-gray-400 hover:text-white bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 transition cursor-pointer">Advanced</button>
                     <span id="engineInfoLabel" class="text-[11px] text-gray-500 ml-auto truncate"></span>
@@ -362,6 +426,7 @@
         let pollInterval = null;
         let activeGameId = null;
         let engineInfo = { name: "Stockfish", available: true };
+        let activeProfile = "balanced";
         const SETTINGS_KEY = "pgnAnalyserEngineSettings";
         const ENGINE_PROFILES = {
             fast: { depth: 10, time_limit: 0, multipv: 2, threads: 1 },
@@ -682,11 +747,26 @@
             document.getElementById("engineThreads").value = settings.threads;
         }
 
+        function updateEngineProfileUI() {
+            document.querySelectorAll(".profile-btn").forEach((btn) => {
+                btn.classList.toggle("active", btn.dataset.profile === activeProfile);
+            });
+        }
+
+        function selectEngineProfile(profile) {
+            const preset = ENGINE_PROFILES[profile];
+            if (!preset) return;
+            activeProfile = profile;
+            applyEngineSettings(preset);
+            saveEngineSettings();
+            updateEngineProfileUI();
+            updateEngineInfoLabel();
+        }
+
         function saveEngineSettings() {
-            const profile = document.getElementById("engineProfile").value;
             try {
                 localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-                    profile,
+                    profile: activeProfile,
                     ...getCurrentEngineSettings()
                 }));
             } catch (e) {}
@@ -724,7 +804,7 @@
 
             let saved = null;
             try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null"); } catch (e) {}
-            const profile = saved && saved.profile ? saved.profile : "balanced";
+            activeProfile = saved && saved.profile && ENGINE_PROFILES[saved.profile] ? saved.profile : "balanced";
             const settings = saved ? {
                 depth: saved.depth ?? defaults.depth,
                 time_limit: saved.time_limit ?? defaults.time_limit,
@@ -732,19 +812,14 @@
                 threads: saved.threads ?? defaults.threads
             } : defaults;
 
-            document.getElementById("engineProfile").value = ENGINE_PROFILES[profile] ? profile : (saved ? "custom" : "balanced");
             applyEngineSettings(settings);
+            updateEngineProfileUI();
 
-            document.getElementById("engineProfile").addEventListener("change", (e) => {
-                const preset = ENGINE_PROFILES[e.target.value];
-                if (preset) applyEngineSettings(preset);
-                saveEngineSettings();
-                updateEngineInfoLabel();
-            });
             ["engineDepth", "engineTime", "engineMultipv", "engineThreads"].forEach((id) => {
                 document.getElementById(id).addEventListener("input", () => {
-                    document.getElementById("engineProfile").value = "custom";
+                    activeProfile = null;
                     saveEngineSettings();
+                    updateEngineProfileUI();
                     updateEngineInfoLabel();
                 });
             });
