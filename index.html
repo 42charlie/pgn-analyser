@@ -258,6 +258,18 @@
             #moveList { font-size: 12px; }
             .site-header img { height: 32px; }
             #speechSection { padding: 1rem; }
+            .move-controls {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 55;
+                background: #030712;
+                border-top: 1px solid #1f2937;
+                box-shadow: 0 -4px 16px rgba(0,0,0,0.35);
+                padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+            }
+            body.dashboard-active #mainContent { padding-bottom: 5rem; }
         }
         @media (max-width: 420px) {
             .badge { font-size: 9px; padding: 1px 4px 1px 2px; gap: 2px; }
@@ -292,7 +304,7 @@
         </div>
     </header>
 
-    <div class="max-w-7xl mx-auto space-y-4 p-3 md:p-4">
+    <div id="mainContent" class="max-w-7xl mx-auto space-y-4 p-3 md:p-4">
         
         <section id="speechSection" class="rounded-xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/25 via-gray-900 to-gray-900 p-5 shadow-xl">
             <p class="text-sm md:text-base font-bold text-emerald-400">
@@ -410,7 +422,7 @@
                             <span class="text-emerald-400 font-bold shrink-0">💡</span>
                             <span id="engineLineText" class="font-mono italic tracking-wide truncate"></span>
                         </div>
-                        <div class="flex justify-between items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0 gap-1">
+                        <div class="move-controls flex justify-between items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0 gap-1">
                             <button onclick="userGoToStart()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="First Move"><iconify-icon icon="material-symbols:keyboard-double-arrow-left" width="40" height="40"></iconify-icon></button>
                             <button onclick="userGoToPrev()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Previous Move"><iconify-icon icon="material-symbols:navigate-before" width="40" height="40"></iconify-icon></button>
                             
@@ -1214,6 +1226,7 @@
             document.getElementById("headerSection").classList.add("hidden");
             const speechSection = document.getElementById("speechSection");
             if (speechSection) speechSection.classList.add("hidden");
+            document.body.classList.add("dashboard-active");
             document.getElementById("dashboard").classList.remove("hidden");
             
             setTimeout(() => {
