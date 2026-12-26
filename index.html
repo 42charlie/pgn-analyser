@@ -189,8 +189,8 @@
             transition: all 0.15s;
         }
         .header-icon-btn:hover { color: #fff; border-color: #4b5563; background: #374151; }
-        .header-icon-btn.coffee { color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.12); }
-        .header-icon-btn.coffee:hover { background: rgba(245, 158, 11, 0.22); border-color: rgba(245, 158, 11, 0.55); }
+        .header-icon-btn.donate { color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.12); }
+        .header-icon-btn.donate:hover { background: rgba(245, 158, 11, 0.22); border-color: rgba(245, 158, 11, 0.55); }
         .header-icon-btn::after {
             content: attr(data-tip);
             position: absolute;
@@ -250,15 +250,15 @@
             </a>
             <nav class="flex items-center justify-end gap-2">
                 <a href="https://www.buymeacoffee.com/" target="_blank" rel="noopener noreferrer"
-                   class="header-icon-btn coffee" data-tip="Buy me a coffee" aria-label="Buy me a coffee" title="Buy me a coffee">
-                    <iconify-icon icon="mdi:coffee" width="19" height="19"></iconify-icon>
+                   class="header-icon-btn donate" data-tip="Donate to support ChessCheck" aria-label="Donate to support ChessCheck">
+                    <iconify-icon icon="mdi:heart" width="19" height="19"></iconify-icon>
                 </a>
                 <a href="https://github.com/42charlie/pgn-analyser" target="_blank" rel="noopener noreferrer"
-                   class="header-icon-btn" data-tip="Star GitHub repo" aria-label="Star GitHub repo" title="Star GitHub repo">
+                   class="header-icon-btn" data-tip="Star GitHub repo" aria-label="Star GitHub repo">
                     <iconify-icon icon="mdi:github" width="19" height="19"></iconify-icon>
                 </a>
                 <a href="https://github.com/42charlie/pgn-analyser/issues/new" target="_blank" rel="noopener noreferrer"
-                   class="header-icon-btn" data-tip="Feedback / Suggestion / Report" aria-label="Feedback, suggestion, or report" title="Feedback / Suggestion / Report">
+                   class="header-icon-btn" data-tip="Feedback / Suggestion / Report" aria-label="Feedback, suggestion, or report">
                     <iconify-icon icon="mdi:bug-outline" width="19" height="19"></iconify-icon>
                 </a>
             </nav>
@@ -267,6 +267,18 @@
 
     <div class="max-w-7xl mx-auto space-y-4 p-3 md:p-4">
         
+        <section class="rounded-xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/25 via-gray-900 to-gray-900 p-4 shadow-xl">
+            <p class="text-sm md:text-base font-bold text-emerald-400">
+                ChessCheck. Free chess reviews. No ads. No paywalls. No pay-to-win.
+            </p>
+            <div class="mt-2 space-y-1.5 text-xs md:text-sm leading-relaxed text-gray-400">
+                <p>I got tired of platforms forcing you to pay or watch ads just to enjoy chess. So I built this instead — every review, free for everyone, forever.</p>
+                <p>But this isn't my site. It's ours. The chess community owns it — I just wrote the code.</p>
+                <p>Got an idea to make it better? Look at the top-right — there's a suggestion button right next to the donate one. Tell me. This is your app too.</p>
+                <p class="text-gray-300">If you like it, donate. If not, enjoy it anyway. That's the whole deal.</p>
+            </div>
+        </section>
+
         <header id="headerSection" class="bg-gray-900 border border-gray-800 rounded-xl p-5 shadow-xl transition-all duration-300">
             <div class="flex justify-between items-center gap-4 mb-4">
                 <h1 class="text-xl font-bold flex items-center gap-2">
@@ -274,18 +286,6 @@
                 </h1>
                 <span id="statusMessage" class="text-amber-400 text-sm font-medium"></span>
             </div>
-
-            <section class="mb-4 rounded-xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/25 via-gray-900 to-gray-900 p-4">
-                <p class="text-sm md:text-base font-bold text-emerald-400">
-                    ChessCheck. Free chess reviews. No ads. No paywalls. No pay-to-win.
-                </p>
-                <div class="mt-2 space-y-1.5 text-xs md:text-sm leading-relaxed text-gray-400">
-                    <p>I got tired of platforms forcing you to pay or watch ads just to enjoy chess. So I built this instead — every review, free for everyone, forever.</p>
-                    <p>But this isn't my site. It's ours. The chess community owns it — I just wrote the code.</p>
-                    <p>Got an idea to make it better? Look at the top-right — there's a suggestion button right next to the donate one. Tell me. This is your app too.</p>
-                    <p class="text-gray-300">If you like it, donate. If not, enjoy it anyway. That's the whole deal.</p>
-                </div>
-            </section>
 
             <div id="inputArea">
                 <textarea id="pgnInput" class="w-full h-28 p-3 bg-gray-800 text-sm text-gray-100 rounded-lg border border-gray-700 focus:ring-1 focus:ring-emerald-500 outline-none resize-none" placeholder="Paste game PGN here..."></textarea>
@@ -299,22 +299,7 @@
                             <button type="button" class="profile-btn" data-profile="deep" onclick="selectEngineProfile('deep')">Deep</button>
                         </div>
                     </div>
-                    <button type="button" id="toggleAdvanced" onclick="toggleAdvancedSettings()" class="text-xs text-gray-400 hover:text-white bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 transition cursor-pointer">Advanced</button>
                     <span id="engineInfoLabel" class="text-[11px] text-gray-500 ml-auto truncate"></span>
-                </div>
-                <div id="advancedSettings" class="hidden mt-3 p-3 rounded-lg bg-gray-800/60 border border-gray-700 grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <label class="text-[11px] text-gray-400">Depth
-                        <input id="engineDepth" type="number" min="1" max="30" step="1" class="settings-input w-full mt-1">
-                    </label>
-                    <label class="text-[11px] text-gray-400">Max time / move (s)
-                        <input id="engineTime" type="number" min="0" max="60" step="0.5" class="settings-input w-full mt-1">
-                    </label>
-                    <label class="text-[11px] text-gray-400">MultiPV
-                        <input id="engineMultipv" type="number" min="1" max="5" step="1" class="settings-input w-full mt-1">
-                    </label>
-                    <label class="text-[11px] text-gray-400">Threads
-                        <input id="engineThreads" type="number" min="1" max="16" step="1" class="settings-input w-full mt-1">
-                    </label>
                 </div>
                 <div id="analysisProgressWrap" class="hidden mt-3">
                     <div class="flex justify-between items-center text-xs text-gray-400">
@@ -725,26 +710,8 @@
             sqEl.append(`<img class="board-move-tag" src="/theme/icons/${name}.svg" alt="${name}" title="${name}: ${safeReason}">`);
         }
 
-        function clampNumber(value, min, max, fallback) {
-            const n = Number(value);
-            if (!Number.isFinite(n)) return fallback;
-            return Math.max(min, Math.min(max, n));
-        }
-
         function getCurrentEngineSettings() {
-            return {
-                depth: Math.round(clampNumber(document.getElementById("engineDepth")?.value, 1, 30, 14)),
-                time_limit: clampNumber(document.getElementById("engineTime")?.value, 0, 60, 0),
-                multipv: Math.round(clampNumber(document.getElementById("engineMultipv")?.value, 1, 5, 3)),
-                threads: Math.round(clampNumber(document.getElementById("engineThreads")?.value, 1, 16, 1))
-            };
-        }
-
-        function applyEngineSettings(settings) {
-            document.getElementById("engineDepth").value = settings.depth;
-            document.getElementById("engineTime").value = settings.time_limit;
-            document.getElementById("engineMultipv").value = settings.multipv;
-            document.getElementById("engineThreads").value = settings.threads;
+            return { ...(ENGINE_PROFILES[activeProfile] || ENGINE_PROFILES.balanced) };
         }
 
         function updateEngineProfileUI() {
@@ -754,10 +721,8 @@
         }
 
         function selectEngineProfile(profile) {
-            const preset = ENGINE_PROFILES[profile];
-            if (!preset) return;
+            if (!ENGINE_PROFILES[profile]) return;
             activeProfile = profile;
-            applyEngineSettings(preset);
             saveEngineSettings();
             updateEngineProfileUI();
             updateEngineInfoLabel();
@@ -765,10 +730,7 @@
 
         function saveEngineSettings() {
             try {
-                localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-                    profile: activeProfile,
-                    ...getCurrentEngineSettings()
-                }));
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify({ profile: activeProfile }));
             } catch (e) {}
         }
 
@@ -777,53 +739,14 @@
             if (!label) return;
             const s = getCurrentEngineSettings();
             const name = engineInfo.name || "Stockfish";
-            const search = s.time_limit > 0
-                ? `${s.time_limit}s/move`
-                : `depth ${s.depth}`;
-            label.innerText = `${name} • ${search} • MultiPV ${s.multipv}`;
-        }
-
-        function toggleAdvancedSettings() {
-            document.getElementById("advancedSettings").classList.toggle("hidden");
+            label.innerText = `${name} • depth ${s.depth} • MultiPV ${s.multipv}`;
         }
 
         async function initEngineSettings() {
-            let defaults = { depth: 14, time_limit: 0, multipv: 3, threads: 1 };
-            try {
-                const res = await fetch(`${API_URL}/config`);
-                if (res.ok) {
-                    const cfg = await res.json();
-                    defaults = {
-                        depth: cfg.depth ?? 14,
-                        time_limit: cfg.time_limit ?? 0,
-                        multipv: cfg.multipv ?? 3,
-                        threads: cfg.threads ?? 1
-                    };
-                }
-            } catch (e) {}
-
             let saved = null;
             try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null"); } catch (e) {}
             activeProfile = saved && saved.profile && ENGINE_PROFILES[saved.profile] ? saved.profile : "balanced";
-            const settings = saved ? {
-                depth: saved.depth ?? defaults.depth,
-                time_limit: saved.time_limit ?? defaults.time_limit,
-                multipv: saved.multipv ?? defaults.multipv,
-                threads: saved.threads ?? defaults.threads
-            } : defaults;
-
-            applyEngineSettings(settings);
             updateEngineProfileUI();
-
-            ["engineDepth", "engineTime", "engineMultipv", "engineThreads"].forEach((id) => {
-                document.getElementById(id).addEventListener("input", () => {
-                    activeProfile = null;
-                    saveEngineSettings();
-                    updateEngineProfileUI();
-                    updateEngineInfoLabel();
-                });
-            });
-
             updateEngineInfoLabel();
             try {
                 const res = await fetch(`${API_URL}/engine-info`);
