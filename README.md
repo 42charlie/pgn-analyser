@@ -14,13 +14,13 @@ Worker. No server-side Stockfish binary is required for the web app. Analysis
 settings (Fast / Balanced / Deep) run client-side, with progress and cancel
 handled locally.
 
-`opening.json` is fetched by the browser for opening names and Book move
+`assets/opening.json` is fetched by the browser for opening names and Book move
 classification.
 
 ## Requirements
 
 - Python 3.10+
-- `opening.json` opening book in the project root
+- `assets/opening.json` opening book
 - A modern browser with WebAssembly + Web Worker support
 - Server-side Stockfish at `/usr/games/stockfish` is only needed for the legacy
   API/benchmark endpoints (`validate.py`, `benchmarks/run_benchmark.py`).
@@ -149,7 +149,7 @@ python -m unittest discover -s tests -v
 - `index.html` — Browser UI (board, charts, review summary, badges, key moments)
 - `assets/review_engine.js` — Client-side Classification V2 / CAPS2 / Stockfish WASM bridge
 - `assets/stockfish/` — Stockfish 19 Lite single-threaded WASM worker files
-- `opening.json` — FEN-to-opening-name lookup table
+- `assets/opening.json` — FEN-to-opening-name lookup table
 - `benchmarks/` — reference games, runner, and generated report
 - `validate.py` — benchmark runner using the app pipeline
 - `tests/` — deterministic unit tests

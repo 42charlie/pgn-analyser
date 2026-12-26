@@ -104,7 +104,9 @@ def normalize_book_fen(fen: str) -> str:
 def load_eco_book():
     global ECO_BOOK
     try:
-        path = os.path.join(BASE_DIR, "opening.json")
+        path = os.path.join(ASSETS_DIR, "opening.json")
+        if not os.path.isfile(path):
+            path = os.path.join(BASE_DIR, "opening.json")
         with open(path, "r", encoding="utf-8") as f:
             raw = json.load(f)
         ECO_BOOK = {normalize_book_fen(k): v for k, v in raw.items()}
@@ -633,7 +635,10 @@ async def serve_index():
 
 @app.get("/opening.json")
 async def serve_opening_book():
-    return FileResponse(os.path.join(BASE_DIR, "opening.json"), media_type="application/json")
+    path = os.path.join(ASSETS_DIR, "opening.json")
+    if not os.path.isfile(path):
+        path = os.path.join(BASE_DIR, "opening.json")
+    return FileResponse(path, media_type="application/json")
 
 
 @app.get("/config")

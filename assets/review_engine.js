@@ -231,11 +231,7 @@
         let movedCaptureGain = 0;
         if (movedPieceAfter && movedPieceAfter.color === moverColor && isAttacked(boardAfterMap, opp, moveObj.to)) {
             const gain = seeCaptureGain(boardAfterMap, moveObj.to, opp);
-            let beforeGain = 0;
-            if (isAttacked(boardBeforeMap, opp, moveObj.from)) {
-                beforeGain = seeCaptureGain(boardBeforeMap, moveObj.from, opp);
-            }
-            movedCaptureGain = Math.max(0, gain - beforeGain);
+            movedCaptureGain = Math.max(0, gain);
         }
         const netDelta = delta - movedCaptureGain;
         const movedValue = movedPieceBefore ? pieceValue(movedPieceBefore.type) : 0;
@@ -253,7 +249,9 @@
             return true;
         }
 
-        const beforeHang = hangingLoss(boardBeforeMap, moverColor);
+        // Match the server-side review engine: the pre-move position is the
+        // mover's turn, so only post-move hanging material is evaluated here.
+        const beforeHang = 0;
         let afterHang = hangingLoss(boardAfterMap, moverColor);
         if (movedCaptureGain > 0) afterHang = Math.max(0, afterHang - movedCaptureGain);
         if ((afterHang - beforeHang) + delta <= -1) return true;
@@ -478,8 +476,9 @@
         if (!openingBookPromise) {
             openingBookPromise = (async () => {
                 const urls = [];
+                try { urls.push(new URL("assets/opening.json", document.baseURI).href); } catch (e) {}
                 try { urls.push(new URL("opening.json", document.baseURI).href); } catch (e) {}
-                urls.push("/opening.json");
+                urls.push("/assets/opening.json", "/opening.json");
                 for (const url of urls) {
                     try {
                         const res = await fetch(url);
