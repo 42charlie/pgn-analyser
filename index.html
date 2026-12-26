@@ -254,7 +254,7 @@
                 <img src="/assets/logo.png" alt="ChessCheck" class="h-9 w-auto">
             </a>
             <nav class="flex items-center justify-end gap-2">
-                <a href="https://www.buymeacoffee.com/" target="_blank" rel="noopener noreferrer"
+                <a href="https://ko-fi.com/chesscheck" target="_blank" rel="noopener noreferrer"
                    class="header-icon-btn donate" data-tip="Donate to support ChessCheck" aria-label="Donate to support ChessCheck">
                     <iconify-icon icon="mdi:heart" width="19" height="19"></iconify-icon>
                 </a>
@@ -279,7 +279,7 @@
             <div class="mt-3 max-w-prose text-sm leading-6 text-gray-300">
               <p>I built this for myself at first. Then figured: why keep it to myself?</p>
               <p>So it's yours now. <span class="text-gray-100 font-medium">Ours.</span> I just wrote the code.</p>
-              <p class="text-gray-200 mt-1 ml-2">- Donate if you can. <a href="https://www.buymeacoffee.com/" target="_blank" rel="noopener noreferrer"
+              <p class="text-gray-200 mt-1 ml-2">- Donate if you can. <a href="https://ko-fi.com/chesscheck" target="_blank" rel="noopener noreferrer"
                    class="header-icon-btn donate" data-tip="Donate to support ChessCheck" aria-label="Donate to support ChessCheck">
                     <iconify-icon icon="mdi:heart" width="19" height="19"></iconify-icon>
                 </a></p>
@@ -1313,7 +1313,7 @@
             renderBoardMoveTag(move);
 
             $('.best-move-arrow').remove(); 
-            const triggerClasses = ["Inaccuracy", "Mistake", "Blunder", "Miss", "Missed Win", "Tricky", "Great", "Brilliant"];
+            const triggerClasses = ["Inaccuracy", "Mistake", "Blunder", "Miss", "Missed Win", "Tricky", "Great"];
             if (triggerClasses.includes(move.classification)) {
                 drawArrow(move.best_move);
             }
