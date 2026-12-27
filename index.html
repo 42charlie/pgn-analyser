@@ -4,19 +4,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ChessCheck — Free Chess Reviews</title>
+    <meta name="description" content="ChessCheck is a free Chess.com-style game review tool with Stockfish WASM. No ads, no paywalls, no pay-to-win.">
+    <link rel="canonical" href="https://chesscheck.pages.dev/">
+    <meta name="theme-color" content="#101828">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ChessCheck">
+    <meta property="og:title" content="ChessCheck — Free Chess Reviews">
+    <meta property="og:description" content="Free chess game reviews with Stockfish WASM. No ads, no paywalls, no pay-to-win.">
+    <meta property="og:image" content="/assets/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ChessCheck — Free Chess Reviews">
+    <meta name="twitter:description" content="Free chess game reviews with Stockfish WASM. No ads, no paywalls, no pay-to-win.">
+    <meta name="twitter:image" content="/assets/og-image.png">
     <link rel="icon" type="image/x-icon" href="/assets/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
     <link rel="manifest" href="/assets/site.webmanifest">
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css">
-    <link rel="stylesheet" href="/assets/themes/glass/theme.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!--icons -->
-    <script src="https://code.iconify.design/iconify-icon/3.0.2/iconify-icon.min.js"></script>
-    <!-- Add Chess.js right before your main script tag -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <link rel="stylesheet" href="/assets/app.css">
+    <link rel="stylesheet" href="/assets/vendor/chessboard-1.0.0.min.css">
+    <link rel="stylesheet" href="/assets/themes/dark/theme.css">
     
     <style>
         /* Legal Move Highlight Dots */
@@ -270,6 +277,7 @@
             #moveList { font-size: 12px; }
             .site-header img { height: 32px; }
             #speechSection { padding: 1rem; }
+            #moveList { padding-bottom: 4.5rem; }
             .move-controls {
                 position: fixed;
                 left: 0;
@@ -302,15 +310,15 @@
             <nav class="flex items-center justify-end gap-2">
                 <a href="https://ko-fi.com/chesscheck" target="_blank" rel="noopener noreferrer"
                    class="header-icon-btn donate" data-tip="Donate to support ChessCheck" aria-label="Donate to support ChessCheck">
-                    <iconify-icon icon="mdi:heart" width="19" height="19"></iconify-icon>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 21.35l-1.45-1.32C5.4 15.36 2 12.27 2 8.5C2 5.41 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.08C13.09 3.81 14.76 3 16.5 3C19.58 3 22 5.41 22 8.5c0 3.77-3.4 6.86-8.55 11.53z"/></svg>
                 </a>
                 <a href="https://github.com/42charlie/pgn-analyser" target="_blank" rel="noopener noreferrer"
                    class="header-icon-btn" data-tip="Star GitHub repo" aria-label="Star GitHub repo">
-                    <iconify-icon icon="mdi:github" width="19" height="19"></iconify-icon>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.57 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"/></svg>
                 </a>
                 <button type="button" onclick="openFeedbackModal()"
                    class="header-icon-btn" data-tip="Feedback/Report" aria-label="Feedback/Report">
-                    <iconify-icon icon="mdi:bug-outline" width="19" height="19"></iconify-icon>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 8h-2.81c-.45-.8-1.07-1.5-1.82-2L17 4.41L15.59 3l-2.17 2.17a6 6 0 0 0-2.83 0L8.41 3L7 4.41L8.62 6c-.75.5-1.36 1.21-1.81 2H4v2h2.09c-.06.33-.09.66-.09 1v1H4v2h2v1c0 .34.03.67.09 1H4v2h2.81A5.99 5.99 0 0 0 15 20.18c.91-.52 1.67-1.28 2.19-2.18H20v-2h-2.09c.06-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.03-.67-.09-1H20zm-4 7a4 4 0 0 1-4 4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4a4 4 0 0 1 4 4zm-2-5v2h-4v-2zm-4 4h4v2h-4z"/></svg>
                 </button>
             </nav>
         </div>
@@ -327,15 +335,15 @@
               <p>So it's yours now. <span class="text-gray-100 font-medium">Ours.</span> I just wrote the code.</p>
               <p class="text-gray-200 mt-1 ml-2">- Donate if you can. <a href="https://ko-fi.com/chesscheck" target="_blank" rel="noopener noreferrer"
                    class="header-icon-btn donate" data-tip="Donate to support ChessCheck" aria-label="Donate to support ChessCheck">
-                    <iconify-icon icon="mdi:heart" width="19" height="19"></iconify-icon>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 21.35l-1.45-1.32C5.4 15.36 2 12.27 2 8.5C2 5.41 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.08C13.09 3.81 14.76 3 16.5 3C19.58 3 22 5.41 22 8.5c0 3.77-3.4 6.86-8.55 11.53z"/></svg>
                 </a></p>
               <p class="text-gray-200 ml-2">- Star it if you want others to find us. <a href="https://github.com/42charlie/pgn-analyser" target="_blank" rel="noopener noreferrer"
                    class="header-icon-btn" data-tip="Star GitHub repo" aria-label="Star GitHub repo">
-                    <iconify-icon icon="mdi:github" width="19" height="19"></iconify-icon>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.57 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"/></svg>
                 </a></p>
               <p class="text-gray-200 mb-1 ml-2">- Suggest if you have an idea. <button type="button" onclick="openFeedbackModal()"
                    class="header-icon-btn" data-tip="Feedback/Report" aria-label="Feedback/Report">
-                    <iconify-icon icon="mdi:bug-outline" width="19" height="19"></iconify-icon>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 8h-2.81c-.45-.8-1.07-1.5-1.82-2L17 4.41L15.59 3l-2.17 2.17a6 6 0 0 0-2.83 0L8.41 3L7 4.41L8.62 6c-.75.5-1.36 1.21-1.81 2H4v2h2.09c-.06.33-.09.66-.09 1v1H4v2h2v1c0 .34.03.67.09 1H4v2h2.81A5.99 5.99 0 0 0 15 20.18c.91-.52 1.67-1.28 2.19-2.18H20v-2h-2.09c.06-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.03-.67-.09-1H20zm-4 7a4 4 0 0 1-4 4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4a4 4 0 0 1 4 4zm-2-5v2h-4v-2zm-4 4h4v2h-4z"/></svg>
                 </button></p>
               <p>However you help — thank you.</p>
               <p>If you can't, you're still welcome here.</p>
@@ -399,8 +407,9 @@
                     </div>
 
                     <div class="flex justify-center items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0 gap-2">
-                        <button onclick="flipBoard()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Flip Board">Flip Board</button>
-                        <button id="copyFenBtn" onclick="copyCurrentFen()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold flex-1" title="Copy Current FEN">Copy FEN</button>
+                        <button onclick="newGame()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="New Game">New Game</button>
+                        <button onclick="flipBoard()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Flip Board">Flip Board</button>
+                        <button id="copyFenBtn" onclick="copyCurrentFen()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Copy Current FEN">Copy FEN</button>
                     </div>
                 </div>
 
@@ -435,13 +444,13 @@
                             <span id="engineLineText" class="font-mono italic tracking-wide truncate"></span>
                         </div>
                         <div class="move-controls flex justify-between items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0 gap-1">
-                            <button onclick="userGoToStart()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="First Move"><iconify-icon icon="material-symbols:keyboard-double-arrow-left" width="40" height="40"></iconify-icon></button>
-                            <button onclick="userGoToPrev()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Previous Move"><iconify-icon icon="material-symbols:navigate-before" width="40" height="40"></iconify-icon></button>
+                            <button onclick="userGoToStart()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="First Move"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m11 18l-6-6l6-6l1.4 1.4L7.825 12l4.575 4.6zm6.6 0l-6-6l6-6L19 7.4L14.425 12L19 16.6z"/></svg></button>
+                            <button onclick="userGoToPrev()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Previous Move"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m14 18l-6-6l6-6l1.4 1.4l-4.6 4.6l4.6 4.6z"/></svg></button>
                             
-                            <button id="playPauseBtn" onclick="toggleAutoPlay()" class="flex items-center justify-center text-emerald-400 hover:text-emerald-300 hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold text-lg flex-none" title="Auto-Play"><iconify-icon icon="material-symbols:play-arrow" width="40" height="40"></iconify-icon></button>
+                            <button id="playPauseBtn" onclick="toggleAutoPlay()" class="flex items-center justify-center text-emerald-400 hover:text-emerald-300 hover:bg-gray-800 px-4 py-2 rounded transition cursor-pointer font-bold text-lg flex-none" title="Auto-Play"><span id="playPauseIcon" class="flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 19V5l11 7z"/></svg></span></button>
                             
-                            <button onclick="userGoToNext()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Next Move"><iconify-icon icon="material-symbols:navigate-next" width="40" height="40"></iconify-icon></button>
-                            <button onclick="userGoToLast()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Last Move"><iconify-icon icon="material-symbols:keyboard-double-arrow-right" width="40" height="40"></iconify-icon></button>
+                            <button onclick="userGoToNext()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Next Move"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.6 12L8 7.4L9.4 6l6 6l-6 6L8 16.6z"/></svg></button>
+                            <button onclick="userGoToLast()" class="flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Last Move"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.575 12L5 7.4L6.4 6l6 6l-6 6L5 16.6zm6.6 0L11.6 7.4L13 6l6 6l-6 6l-1.4-1.4z"/></svg></button>
                         </div>
                     </div>
 
@@ -475,8 +484,10 @@
         </div>
     </div>
 
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.js"></script>
+    <script src="/assets/vendor/jquery-3.6.0.min.js"></script>
+    <script src="/assets/vendor/chessboard-1.0.0.min.js"></script>
+    <script src="/assets/vendor/chess-0.10.3.min.js"></script>
+    <script src="/assets/vendor/chart-4.4.7.umd.min.js"></script>
     <script src="/assets/review_engine.js"></script>
     
     <script>
@@ -550,7 +561,7 @@
                 draggable: true,
                 pieceTheme: (piece) => {
                     const themed = themeCssUrl(`--theme-piece-set-${piece.toLowerCase()}`);
-                    return themed || `/assets/themes/glass/${piece.toLowerCase()}.png`;
+                    return themed || `/assets/themes/dark/${piece.toLowerCase()}.png`;
                 },
                 onDragStart: onDragStart,
                 onDrop: onDrop,
@@ -828,9 +839,6 @@
             activeProfile = saved && saved.profile && ENGINE_PROFILES[saved.profile] ? saved.profile : "balanced";
             updateEngineProfileUI();
             updateEngineInfoLabel();
-            if (window.ChessReview && ChessReview.loadOpeningBook) {
-                ChessReview.loadOpeningBook();
-            }
         }
 
         function showProgress(progress) {
@@ -842,8 +850,13 @@
             document.getElementById("progressBar").style.width = `${pct}%`;
             document.getElementById("progressPercent").innerText = `${pct.toFixed(0)}%`;
             const phase = p.phase || "Analyzing";
-            document.getElementById("progressLabel").innerText =
-                phase === "Analyzing" && p.current_san ? `Analyzing ${p.current_san}...` : `${phase}...`;
+            const isError = phase.startsWith("Error:") || phase.includes("Failed") || phase.includes("cancelled");
+            const labelEl = document.getElementById("progressLabel");
+            const barEl = document.getElementById("progressBar");
+            labelEl.innerText = phase === "Analyzing" && p.current_san ? `Analyzing ${p.current_san}...` : `${phase}${phase.endsWith("...") ? "" : "..."}`;
+            labelEl.classList.toggle("text-red-400", isError);
+            barEl.classList.toggle("bg-red-500", isError);
+            barEl.classList.toggle("bg-emerald-500", !isError);
             const parts = [];
             if (p.total) parts.push(`${p.completed || 0}/${p.total} moves`);
             if (p.elapsed !== undefined && p.elapsed !== null) parts.push(`${p.elapsed}s`);
@@ -925,10 +938,27 @@
                 if (cancelled) {
                     showProgress({ phase: "Analysis cancelled", percent: 0, completed: 0, total: 0 });
                 } else {
+                    try {
+                        if (window.ChessReview && ChessReview.resetEngine) ChessReview.resetEngine();
+                    } catch (e) {}
                     const message = err && err.message ? err.message : "Analysis failed";
-                    showProgress({ phase: "Error: " + message, percent: 0, completed: 0, total: 0 });
+                    showProgress({ phase: "Error: " + message + ". Click Analyze Game to retry.", percent: 0, completed: 0, total: 0 });
                 }
             }
+        }
+
+        function newGame() {
+            stopAutoPlay();
+            resetAnalysisUI();
+            currentMoveIndex = -1;
+            moveData = [];
+            clearBoardMoveTag();
+            document.getElementById("dashboard").classList.add("hidden");
+            document.body.classList.remove("dashboard-active");
+            document.getElementById("headerSection").classList.remove("hidden");
+            const speech = document.getElementById("speechSection");
+            if (speech) speech.classList.remove("hidden");
+            window.scrollTo(0, 0);
         }
 
         const getBadgeHtml = (classification, reasons) => {
@@ -1306,9 +1336,8 @@
                 // If at the end, jump to start before playing
                 if (currentMoveIndex >= moveData.length - 1) goToMove(0);
                 
-                const icon = btn.querySelector('iconify-icon');
-                // Change the icon
-                icon.icon = 'material-symbols:pause';
+                const icon = document.getElementById('playPauseIcon');
+                if (icon) icon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 19V5h4v14zm-8 0V5h4v14z"/></svg>';
                 btn.title = "Pause";
                 
                 autoPlayInterval = setInterval(() => {
@@ -1327,9 +1356,8 @@
                 autoPlayInterval = null;
                 const btn = document.getElementById('playPauseBtn');
                 if(btn) {
-                    const icon = btn.querySelector('iconify-icon');
-                    // Change the icon
-                    icon.icon = 'material-symbols:play-arrow';
+                    const icon = document.getElementById('playPauseIcon');
+                    if (icon) icon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 19V5l11 7z"/></svg>';
                     btn.title = "Auto-Play";
                 }
             }
@@ -1604,9 +1632,12 @@
             ctx.restore();
         }
 
+        let feedbackLastFocus = null;
+
         function openFeedbackModal() {
             const modal = document.getElementById("feedbackModal");
             if (!modal) return;
+            feedbackLastFocus = document.activeElement;
             modal.classList.add("open");
             setTimeout(() => {
                 const title = document.getElementById("feedbackTitle");
@@ -1617,10 +1648,33 @@
         function closeFeedbackModal() {
             const modal = document.getElementById("feedbackModal");
             if (modal) modal.classList.remove("open");
+            if (feedbackLastFocus && typeof feedbackLastFocus.focus === "function") {
+                feedbackLastFocus.focus();
+            }
+            feedbackLastFocus = null;
         }
 
         document.addEventListener("keydown", (e) => {
-            if (e.key === "Escape") closeFeedbackModal();
+            const modal = document.getElementById("feedbackModal");
+            if (!modal || !modal.classList.contains("open")) return;
+            if (e.key === "Escape") {
+                closeFeedbackModal();
+                return;
+            }
+            if (e.key === "Tab") {
+                const focusable = Array.from(modal.querySelectorAll('button, input, textarea, a[href], select'))
+                    .filter((el) => !el.disabled && el.offsetParent !== null);
+                if (!focusable.length) return;
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
         });
         const feedbackModalEl = document.getElementById("feedbackModal");
         if (feedbackModalEl) {

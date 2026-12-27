@@ -644,8 +644,14 @@
             const waiters = this.waiters;
             this.waiters = [];
             waiters.forEach((w) => w.reject(e));
+            if (this.worker) {
+                try { this.worker.terminate(); } catch (e2) {}
+            }
+            this.worker = null;
             this.readyPromise = null;
             this.initialized = false;
+            this.multipv = null;
+            this.lineHandler = null;
         }
 
         _waitFor(predicate) {
@@ -679,8 +685,7 @@
             try {
                 await this.readyPromise;
             } catch (e) {
-                this.readyPromise = null;
-                this.initialized = false;
+                this.terminate();
                 throw e;
             }
         }
@@ -781,6 +786,13 @@
         return sharedEngine;
     }
 
+    function resetEngine() {
+        if (sharedEngine) {
+            sharedEngine.terminate();
+            sharedEngine = null;
+        }
+    }
+
     async function analyzeGame(options) {
         const pgn = options.pgn;
         const config = Object.assign({}, DEFAULT_CONFIG, options.config || {});
@@ -788,14 +800,29 @@
         const isCancelled = options.isCancelled || (() => false);
         const startedAt = Date.now();
 
+        if (typeof pgn !== "string" || !pgn.trim()) {
+            throw new Error("Please paste a PGN game first");
+        }
+        if (pgn.length > 200000) {
+            throw new Error("PGN is too large (max 200 KB)");
+        }
         const game = new root.Chess();
-        if (!game.load_pgn(pgn)) throw new Error("Invalid PGN");
+        let loaded = false;
+        try { loaded = game.load_pgn(pgn); } catch (e) { loaded = false; }
+        if (!loaded) throw new Error("Invalid PGN. Please paste a standard PGN game");
         const headers = game.header() || {};
+        const variant = headers.Variant ? String(headers.Variant).trim() : "";
+        if (variant && !/^(standard|from position|chess)$/i.test(variant)) {
+            throw new Error("Unsupported chess variant: " + variant + ". Only standard chess is supported");
+        }
         const history = game.history({ verbose: true });
         if (!history || !history.length) throw new Error("PGN contains no moves");
 
         const startFen = (headers.SetUp === "1" && headers.FEN) ? headers.FEN : START_FEN;
-        const temp = new root.Chess(startFen);
+        let temp;
+        try { temp = new root.Chess(startFen); } catch (e) {
+            throw new Error("Invalid starting FEN in PGN");
+        }
         const beforeFens = [], afterFens = [], beforeMaps = [], afterMaps = [];
         const moveObjs = [], legalCounts = [], checkmateAfter = [];
         for (const hm of history) {
@@ -1111,6 +1138,7 @@
         loadOpeningBook,
         analyzeGame,
         getEngine,
+        resetEngine,
         boardMapFromFen,
         isSacrifice
     };

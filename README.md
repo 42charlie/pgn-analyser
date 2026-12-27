@@ -6,7 +6,8 @@ Free Chess.com-style PGN game review that runs entirely in the browser.
 - Expected Points / Classification V2 (Brilliant, Great, Best, Excellent, Good,
   Book, Inaccuracy, Mistake, Miss, Blunder)
 - CAPS2-style accuracy, Game Performance Rating, phase accuracy, key moments
-- Local glass board/pieces theme, move icons, sounds, opening book, favicons
+- Local dark board/pieces theme, move icons, sounds, opening book, favicons
+- Fully local JS/CSS dependencies (no external CDN runtime required)
 
 ## Run locally
 
