@@ -48,6 +48,19 @@ Change the port with `PORT`:
 PORT=8080 python app.py
 ```
 
+## Cloudflare Pages static export
+
+Build a static site into `public/` with:
+
+```bash
+make sync
+```
+
+This copies `index.html`, `assets/` (including `review_engine.js`,
+`opening.json`, `moves/`, favicons, logo, and manifest), and
+`chess.com/theme/` into `public/theme/` using one-way overwrite. Use
+`public` as the Cloudflare Pages output directory (build command: `make sync`).
+
 ## Configuration
 
 Engine and model settings are configurable through environment variables or
