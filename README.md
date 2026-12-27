@@ -27,9 +27,10 @@ Stockfish WASM; no server-side Stockfish binary is required.
 make sync
 ```
 
-This copies `index.html` and `assets/` into `public/` using one-way overwrite.
-Use `public` as the Cloudflare Pages output directory (build command:
-`make sync`).
+This copies `index.html`, `robots.txt`, `sitemap.xml`, and `assets/` into
+`public/` using one-way overwrite. Use `public` as the Cloudflare Pages output
+directory (build command: `make sync`). Update the canonical/sitemap domain in
+`index.html`, `robots.txt`, and `sitemap.xml` when using a custom domain.
 
 ## Project Files
 
@@ -39,6 +40,9 @@ Use `public` as the Cloudflare Pages output directory (build command:
 - `assets/stockfish/` — Stockfish 19 Lite single-threaded WASM worker files
 - `assets/opening.json` — opening book generated from `lichess-org/chess-openings` (CC0)
 - `assets/moves/` — move classification SVG icons
-- `assets/themes/glass/` — glass board, pieces, and theme CSS
-- `assets/` — favicons, manifest, and logo
+- `assets/themes/dark/` — dark board, pieces, local sounds, and theme CSS
+- `assets/vendor/` — pinned local jQuery, chess.js, chessboard.js, Chart.js
+- `assets/app.css` — compiled Tailwind CSS
+- `assets/` — favicons, manifest, logo, and `og-image.png`
+- `robots.txt` / `sitemap.xml` — SEO files copied by `make sync`
 - `Makefile` — `make sync` static export for Cloudflare Pages
