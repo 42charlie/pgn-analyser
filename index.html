@@ -178,6 +178,14 @@
         .highlight-square.hl-Mistake { box-shadow: inset 0 0 0 100px rgba(255, 164, 89, 0.45) !important; }
         .highlight-square.hl-Miss { box-shadow: inset 0 0 0 100px rgba(107, 140, 174, 0.5) !important; }
         .highlight-square.hl-Blunder { box-shadow: inset 0 0 0 100px rgba(250, 65, 45, 0.45) !important; }
+        #myBoard .square-55d63.in-check-glow {
+            box-shadow: inset 0 0 0 3px rgba(239, 68, 68, 0.95), inset 0 0 20px 8px rgba(239, 68, 68, 0.65) !important;
+            animation: checkGlow 1.1s ease-in-out infinite;
+        }
+        @keyframes checkGlow {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.18); }
+        }
 
         .time-pie {
             width: 14px; height: 14px;
@@ -674,15 +682,34 @@
         function playSanSound(san, color) {
             if (!san) return;
             if (san.includes('#')) {
-                playThemeSound('--theme-sound-set-mp3-game-end');
+                playThemeSound('--theme-sound-set-checkmate');
+            } else if (san.startsWith('O-O')) {
+                playThemeSound('--theme-sound-set-castle');
+            } else if (san.includes('=')) {
+                playThemeSound('--theme-sound-set-promote');
             } else if (san.includes('+')) {
-                playThemeSound('--theme-sound-set-mp3-move-check');
+                playThemeSound('--theme-sound-set-check');
             } else if (san.includes('x')) {
-                playThemeSound('--theme-sound-set-mp3-capture');
+                playThemeSound('--theme-sound-set-capture');
             } else {
-                playThemeSound(color === 'white'
-                    ? '--theme-sound-set-mp3-move-self'
-                    : '--theme-sound-set-mp3-move-opponent');
+                playThemeSound('--theme-sound-set-move');
+            }
+        }
+
+        function updateCheckGlow() {
+            $('#myBoard .square-55d63').removeClass('in-check-glow');
+            if (!gameEngine || typeof gameEngine.in_check !== 'function' || !gameEngine.in_check()) return;
+            const turn = gameEngine.turn();
+            const boardState = gameEngine.board();
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const piece = boardState[r][c];
+                    if (piece && piece.type === 'k' && piece.color === turn) {
+                        const sq = String.fromCharCode(97 + c) + (8 - r);
+                        $('#myBoard .square-' + sq).addClass('in-check-glow');
+                        return;
+                    }
+                }
             }
         }
 
@@ -735,6 +762,7 @@
             // If illegal, let chessboard.js snap it back (triggers onSnapbackEnd)
             if (move === null) {
                 selectedSquare = source; // Store source square to show its moves on snapback
+                playThemeSound('--theme-sound-set-illegal');
                 return 'snapback';
             }
 
@@ -743,6 +771,7 @@
             removeGreySquares();
             clearUserAnnotations();
             clearBoardMoveTag();
+            updateCheckGlow();
             playSanSound(move.san, move.color === 'w' ? 'white' : 'black');
         }
 
@@ -791,6 +820,7 @@
                         board.position(gameEngine.fen()); 
                         clearUserAnnotations();
                         clearBoardMoveTag();
+                        updateCheckGlow();
                         playSanSound(move.san, move.color === 'w' ? 'white' : 'black');
                         return;
                     }
@@ -818,6 +848,7 @@
             if (moves.length === 0) return;
 
             selectedSquare = square;
+            playThemeSound('--theme-sound-set-select');
             
             // Apply source background frame
             $('#myBoard .square-' + square).addClass('highlight-square');
@@ -1135,6 +1166,7 @@
                 if (evalContainer) {
                     evalContainer.classList.toggle('eval-flipped', board.orientation() === 'black');
                 }
+                updateCheckGlow();
                 if (currentMoveIndex >= 0) {
                     drawArrow(moveData[currentMoveIndex].best_move);
                     renderBoardMoveTag(moveData[currentMoveIndex]);
@@ -1360,6 +1392,7 @@
             const pgn = document.getElementById("pgnInput").value.trim();
             if (!pgn) return;
             currentPgnText = pgn;
+            playThemeSound('--theme-sound-set-start');
             if (!window.ChessReview) {
                 showProgress({ phase: "Error: review engine failed to load", percent: 0, completed: 0, total: 0 });
                 return;
@@ -1788,6 +1821,7 @@
                 goToMove(0);
                 suppressMoveSound = false;
                 syncPanelHeight();
+                if (summary.result === "1/2-1/2") playThemeSound('--theme-sound-set-draw');
             }, 50);
         }
 
@@ -1850,6 +1884,7 @@
 
             board.position(move.fen, isAdjacentMove);
             gameEngine.load(move.fen); // CRITICAL: Forces Chess.js rules engine to sync with the current FEN position
+            updateCheckGlow();
             renderBoardMoveTag(move);
             renderPlayerBars(index);
 
@@ -1940,6 +1975,7 @@
                     renderBoardMoveTag(moveData[currentMoveIndex]);
                     renderPlayerBars(currentMoveIndex);
                 }
+                updateCheckGlow();
                 syncPanelHeight();
                 if (evalChart) evalChart.resize();
             }

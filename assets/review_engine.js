@@ -1138,6 +1138,7 @@
                     black_rating: blackRating,
                     white_player: headers.White || "White",
                     black_player: headers.Black || "Black",
+                    result: headers.Result || "",
                     white_phase: phaseSummary("w"),
                     black_phase: phaseSummary("b"),
                     white_classifications: counts.w,

@@ -18,9 +18,14 @@
   --theme-piece-set-bq: url('/assets/themes/dark/bq.png');
   --theme-piece-set-bk: url('/assets/themes/dark/bk.png');
 
-  --theme-sound-set-mp3-game-end: url('/assets/themes/dark/sounds/game-end.mp3');
-  --theme-sound-set-mp3-move-self: url('/assets/themes/dark/sounds/move-self.mp3');
-  --theme-sound-set-mp3-move-opponent: url('/assets/themes/dark/sounds/move-opponent.mp3');
-  --theme-sound-set-mp3-capture: url('/assets/themes/dark/sounds/capture.mp3');
-  --theme-sound-set-mp3-move-check: url('/assets/themes/dark/sounds/move-check.mp3');
+  --theme-sound-set-move: url('/assets/themes/dark/sounds/fcmpa_move.wav');
+  --theme-sound-set-capture: url('/assets/themes/dark/sounds/fcmpa_capture.wav');
+  --theme-sound-set-castle: url('/assets/themes/dark/sounds/fcmpa_castle.wav');
+  --theme-sound-set-check: url('/assets/themes/dark/sounds/fcmpa_check.wav');
+  --theme-sound-set-checkmate: url('/assets/themes/dark/sounds/fcmpa_checkmate.wav');
+  --theme-sound-set-promote: url('/assets/themes/dark/sounds/fcmpa_promote.wav');
+  --theme-sound-set-start: url('/assets/themes/dark/sounds/fcmpa_start.wav');
+  --theme-sound-set-draw: url('/assets/themes/dark/sounds/fcmpa_draw.wav');
+  --theme-sound-set-illegal: url('/assets/themes/dark/sounds/fcmpa_illegal.wav');
+  --theme-sound-set-select: url('/assets/themes/dark/sounds/fcmpa_select.wav');
 }
