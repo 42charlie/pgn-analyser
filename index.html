@@ -449,7 +449,7 @@
 
         <header id="headerSection" class="bg-gray-900 border border-gray-800 rounded-xl p-5 shadow-xl transition-all duration-300">
             <div id="inputArea">
-                <textarea id="pgnInput" class="w-full h-28 p-3 bg-gray-800 text-sm text-gray-100 rounded-lg border border-gray-700 focus:ring-1 focus:ring-emerald-500 outline-none resize-none" placeholder="Paste game PGN here..."></textarea>
+                <textarea id="pgnInput" maxlength="200000" class="w-full h-28 p-3 bg-gray-800 text-sm text-gray-100 rounded-lg border border-gray-700 focus:ring-1 focus:ring-emerald-500 outline-none resize-none" placeholder="Paste game PGN here..."></textarea>
                 <div class="flex flex-wrap items-center gap-3 mt-3">
                     <button id="submitBtn" onclick="submitGame()" class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold py-2 px-5 rounded-lg transition cursor-pointer">Analyze Game</button>
                     <div class="flex flex-wrap items-center gap-2">
@@ -573,7 +573,7 @@
                     <input id="feedbackTitle" name="title" type="text" maxlength="120" class="settings-input w-full mt-1.5" placeholder="Short title" required>
                 </label>
                 <label class="block text-xs font-semibold text-gray-400">Message
-                    <textarea id="feedbackMessage" name="message" rows="5" class="settings-input w-full mt-1.5 resize-none" placeholder="Describe your feedback, suggestion, or bug report..." required></textarea>
+                    <textarea id="feedbackMessage" name="message" rows="5" class="settings-input w-full mt-1.5 resize-none" placeholder="Describe your feedback, suggestion, or bug report..." maxlength="5000" required></textarea>
                 </label>
                 <div id="feedbackError" class="hidden text-xs text-red-400"></div>
                 <div class="flex justify-end gap-2 pt-1">
@@ -618,7 +618,7 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <script src="/assets/vendor/jquery-3.6.0.min.js"></script>
+    <script src="/assets/vendor/jquery-3.7.1.min.js"></script>
     <script src="/assets/vendor/chessboard-1.0.0.min.js"></script>
     <script src="/assets/vendor/chess-0.10.3.min.js"></script>
     <script src="/assets/vendor/chart-4.4.7.umd.min.js"></script>
@@ -1804,7 +1804,7 @@
                         <div class="move-row">
                             <div style="color: #6b7280; font-size: 11px; font-weight: bold; text-align: right;">${turn.number}.</div>
                             <div onclick="userGoToMove(${turn.whiteIdx})" id="ply-${turn.whiteIdx}" class="ply-btn">
-                                <span style="font-weight: bold; color: #f3f4f6;">${w.san}</span>
+                                <span style="font-weight: bold; color: #f3f4f6;">${escapeHtml(w.san)}</span>
                                 <div style="display:flex; align-items:center; gap:8px;">
                                     ${getBadgeHtml(w.classification, w.reasons)}
                                     ${getTimeHtml(w.time_taken, maxTimeInGame)}
@@ -1812,7 +1812,7 @@
                             </div>
                             ${b ? `
                             <div onclick="userGoToMove(${turn.blackIdx})" id="ply-${turn.blackIdx}" class="ply-btn">
-                                <span style="font-weight: bold; color: #9ca3af;">${b.san}</span>
+                                <span style="font-weight: bold; color: #9ca3af;">${escapeHtml(b.san)}</span>
                                 <div style="display:flex; align-items:center; gap:8px;">
                                     ${getBadgeHtml(b.classification, b.reasons)}
                                     ${getTimeHtml(b.time_taken, maxTimeInGame)}
@@ -2289,6 +2289,7 @@
             if (!hash.startsWith("#review=")) return;
             try {
                 const raw = hash.slice("#review=".length);
+                if (raw.length > 20000) throw new Error("Shared link too long");
                 let pgn;
                 if (raw.startsWith("lz.")) {
                     if (!window.LZString) throw new Error("Missing decoder");
@@ -2296,7 +2297,7 @@
                 } else {
                     pgn = decodePgnParam(raw);
                 }
-                if (!pgn) return;
+                if (!pgn || pgn.length > 200000) throw new Error("Invalid shared PGN");
                 document.getElementById("pgnInput").value = pgn;
                 currentPgnText = pgn;
                 await submitGame();
