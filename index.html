@@ -2154,7 +2154,7 @@
             }
             if (errorEl) errorEl.classList.add("hidden");
             const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 15000);
+            const timeout = setTimeout(() => controller.abort(), 8000);
             try {
                 const res = await fetch(ajaxUrl, {
                     method: "POST",
@@ -2171,9 +2171,12 @@
                 showToast("Feedback sent — thank you!");
             } catch (e) {
                 if (errorEl) {
-                    errorEl.innerText = e && e.name === "AbortError"
-                        ? "Sending timed out. Please try again."
-                        : "Could not send feedback right now. Please try again.";
+                    const subject = encodeURIComponent("[ChessCheck] " + title);
+                    const body = encodeURIComponent(message);
+                    errorEl.innerHTML = (e && e.name === "AbortError"
+                        ? "Sending timed out. "
+                        : "Could not send feedback right now. ") +
+                        `<a class="underline text-emerald-400" href="mailto:marcosdehner2@gmail.com?subject=${subject}&body=${body}">Email it directly instead</a>.`;
                     errorEl.classList.remove("hidden");
                 }
             } finally {
