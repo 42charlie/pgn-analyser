@@ -199,10 +199,12 @@
         }
         .player-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: #e5e7eb; text-align: left; }
         .player-bar-captured { display: flex; align-items: center; justify-content: center; gap: 1px; min-width: 0; }
-        .player-bar-clock { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; color: #9ca3af; text-align: right; }
+        .player-bar-clock { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; color: #f3f4f6; font-weight: 700; text-align: right; }
+        .player-material-adv { font-size: 11px; font-weight: 700; color: #e5e7eb; margin-left: 2px; }
         .captured-icon { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.92; }
         .captured-pawn-stack { display: inline-flex; align-items: center; }
         .captured-icon.pawn.overlap { margin-left: -7px; }
+        .eval-column { padding-top: 32px; }
         .site-header { background-color: #101828; }
         .header-icon-btn {
             position: relative;
@@ -405,10 +407,8 @@
                 <div class="board-column w-full md:w-[700px] shrink-0 bg-gray-900 border border-gray-800 rounded-xl shadow-lg flex flex-col overflow-hidden">
                     <div class="board-inner p-4 flex gap-3 items-start">
                         
-                        <div class="w-7 flex flex-col gap-2 shrink-0">
-                            <div id="materialBadge" class="w-7 h-7 rounded flex items-center justify-center text-[10px] font-bold bg-gray-700 text-gray-300 shadow-md">0</div>
-                            
-                            <div class="w-full bg-gray-800 rounded overflow-hidden flex flex-col justify-between border border-gray-700 relative flex-1" id="evalBarContainer">
+                        <div class="w-7 shrink-0 eval-column">
+                            <div class="w-full bg-gray-800 rounded overflow-hidden flex flex-col justify-between border border-gray-700 relative" id="evalBarContainer">
                                 <div id="evalBarBlack" class="w-full bg-gray-950 transition-all duration-300 ease-out" style="height: 50%;"></div>
                                 <div id="evalBarLabel" class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-shadow-sm mix-blend-difference text-white pointer-events-none z-10">0.0</div>
                                 <div id="evalBarWhite" class="w-full bg-white transition-all duration-300 ease-out" style="height: 50%;"></div>
@@ -851,8 +851,12 @@
                     `<img class="captured-icon pawn${i > 0 ? " overlap" : ""}" src="/assets/themes/dark/${pieceColor}${type}.png" alt="">`
                 ).join("")}</span>`
                 : "";
-            const capturedHtml = nonPawnHtml + pawnHtml;
             const move = moveIndex >= 0 && moveIndex < moveData.length ? moveData[moveIndex] : null;
+            const fen = move ? move.fen : START_FEN;
+            const diff = getMaterialDiff(fen);
+            const advantage = color === "white" ? diff : -diff;
+            const materialHtml = advantage > 0 ? `<span class="player-material-adv">+${advantage}</span>` : "";
+            const capturedHtml = nonPawnHtml + pawnHtml + materialHtml;
             const clockVal = move ? move[`${color}_clock`] : null;
             const clockText = hasClockData ? (formatRemainingClock(clockVal) || "--:--") : "";
             const clockHtml = hasClockData ? `<span class="player-bar-clock">${clockText}</span>` : "";
@@ -1166,21 +1170,7 @@
             return diff;
         }
 
-        function updateMaterialDisplay(fen) {
-            const diff = getMaterialDiff(fen);
-            const badge = document.getElementById('materialBadge');
-            
-            if (diff > 0) {
-                badge.innerText = `+${diff}`;
-                badge.className = "w-7 h-7 shrink-0 rounded flex items-center justify-center text-[10px] font-bold bg-gray-200 text-gray-900 shadow-md"; 
-            } else if (diff < 0) {
-                badge.innerText = `+${Math.abs(diff)}`;
-                badge.className = "w-7 h-7 shrink-0 rounded flex items-center justify-center text-[10px] font-bold bg-gray-950 text-gray-200 border border-gray-700 shadow-md"; 
-            } else {
-                badge.innerText = "0";
-                badge.className = "w-7 h-7 shrink-0 rounded flex items-center justify-center text-[10px] font-bold bg-gray-700 text-gray-300 shadow-md"; 
-            }
-        }
+
 
         function drawArrow(bestMoveUci) {
             $('.best-move-arrow').remove(); 
@@ -1392,7 +1382,10 @@
             
             setTimeout(() => {
                 if (!board) initBoard();
-                else board.resize(); 
+                else {
+                    board.resize();
+                    adjustEvalBarHeight();
+                } 
 
                 const moveListDiv = document.getElementById("moveList");
                 moveListDiv.innerHTML = "";
@@ -1504,7 +1497,6 @@
 
             board.position(move.fen, isAdjacentMove);
             gameEngine.load(move.fen); // CRITICAL: Forces Chess.js rules engine to sync with the current FEN position
-            updateMaterialDisplay(move.fen);
             renderBoardMoveTag(move);
             renderPlayerBars(index);
 
