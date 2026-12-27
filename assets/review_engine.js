@@ -691,6 +691,16 @@
             this.worker.postMessage(cmd);
         }
 
+        _withTimeout(promise, ms, message) {
+            let timer = null;
+            const timeout = new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error(message)), ms);
+            });
+            return Promise.race([promise, timeout]).finally(() => {
+                if (timer) clearTimeout(timer);
+            });
+        }
+
         async init() {
             if (this.initialized && this.worker) return;
             if (!this.readyPromise) {
@@ -700,11 +710,11 @@
                     this.worker.onmessage = (ev) => this._onMessage(ev);
                     this.worker.onerror = (err) => this._onError(err);
                     this._send("uci");
-                    await this._waitFor((line) => line === "uciok");
+                    await this._withTimeout(this._waitFor((line) => line === "uciok"), 15000, "Stockfish WASM failed to start");
                     this._send("setoption name Hash value 16");
                     this._send("setoption name Threads value 1");
                     this._send("isready");
-                    await this._waitFor((line) => line === "readyok");
+                    await this._withTimeout(this._waitFor((line) => line === "readyok"), 15000, "Stockfish WASM failed to become ready");
                     this.initialized = true;
                 })();
             }
