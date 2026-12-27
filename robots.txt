@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://chesscheck.pages.dev/sitemap.xml
+Sitemap: https://chesscheck.42charlie.workers.dev/sitemap.xml
