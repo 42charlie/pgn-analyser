@@ -187,25 +187,22 @@
         .time-pie:hover { opacity: 1; }
         #evalBarContainer.eval-flipped { flex-direction: column-reverse !important; }
         .player-bar {
-            display: flex;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
             align-items: center;
-            justify-content: space-between;
             gap: 8px;
-            min-height: 22px;
-            padding: 1px 8px;
-            border: 1px solid rgba(31, 41, 55, 0.9);
-            border-radius: 6px;
-            background: rgba(17, 24, 39, 0.55);
-            font-size: 10px;
+            min-height: 26px;
+            padding: 0 2px;
+            font-size: 12px;
             color: #d1d5db;
             white-space: nowrap;
         }
-        .player-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: #e5e7eb; }
-        .player-bar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-        .player-bar-captured { display: flex; align-items: center; }
-        .captured-icon { width: 14px; height: 14px; margin-left: -3px; opacity: 0.9; }
-        .captured-icon:first-child { margin-left: 0; }
-        .player-bar-clock { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; color: #9ca3af; min-width: 38px; text-align: right; }
+        .player-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: #e5e7eb; text-align: left; }
+        .player-bar-captured { display: flex; align-items: center; justify-content: center; gap: 1px; min-width: 0; }
+        .player-bar-clock { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; color: #9ca3af; text-align: right; }
+        .captured-icon { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.92; }
+        .captured-pawn-stack { display: inline-flex; align-items: center; }
+        .captured-icon.pawn.overlap { margin-left: -7px; }
         .site-header { background-color: #101828; }
         .header-icon-btn {
             position: relative;
@@ -406,11 +403,7 @@
             <div class="flex flex-col sm:flex-row gap-4 w-full items-stretch justify-center">
                 
                 <div class="board-column w-full md:w-[700px] shrink-0 bg-gray-900 border border-gray-800 rounded-xl shadow-lg flex flex-col overflow-hidden">
-                    <div class="px-4 pt-2">
-                        <div id="playerBarTop" class="player-bar"></div>
-                    </div>
-                    
-                    <div class="board-inner p-4 flex gap-3">
+                    <div class="board-inner p-4 flex gap-3 items-start">
                         
                         <div class="w-7 flex flex-col gap-2 shrink-0">
                             <div id="materialBadge" class="w-7 h-7 rounded flex items-center justify-center text-[10px] font-bold bg-gray-700 text-gray-300 shadow-md">0</div>
@@ -422,14 +415,15 @@
                             </div>
                         </div>
 
-                        <div id="boardContainer" class="flex-1 min-w-0 relative aspect-square">
-                            <div id="myBoard" class="w-full h-full"></div>
-                            <!-- Canvas context layer for custom user arrows -->
-                            <canvas id="boardCanvas" class="board-canvas-layer"></canvas>
+                        <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+                            <div id="playerBarTop" class="player-bar"></div>
+                            <div id="boardContainer" class="relative aspect-square w-full">
+                                <div id="myBoard" class="w-full h-full"></div>
+                                <!-- Canvas context layer for custom user arrows -->
+                                <canvas id="boardCanvas" class="board-canvas-layer"></canvas>
+                            </div>
+                            <div id="playerBarBottom" class="player-bar"></div>
                         </div>
-                    </div>
-                    <div class="px-4 pb-2">
-                        <div id="playerBarBottom" class="player-bar"></div>
                     </div>
 
                     <div class="flex justify-center items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0 gap-2">
@@ -847,15 +841,23 @@
                 : "";
             const captured = getCapturedPieces(moveIndex)[color] || [];
             const pieceColor = color === "white" ? "b" : "w";
-            const capturedHtml = captured.map((type) =>
+            const nonPawns = captured.filter((type) => type !== "p");
+            const pawns = captured.filter((type) => type === "p");
+            const nonPawnHtml = nonPawns.map((type) =>
                 `<img class="captured-icon" src="/assets/themes/dark/${pieceColor}${type}.png" alt="">`
             ).join("");
+            const pawnHtml = pawns.length
+                ? `<span class="captured-pawn-stack">${pawns.map((type, i) =>
+                    `<img class="captured-icon pawn${i > 0 ? " overlap" : ""}" src="/assets/themes/dark/${pieceColor}${type}.png" alt="">`
+                ).join("")}</span>`
+                : "";
+            const capturedHtml = nonPawnHtml + pawnHtml;
             const move = moveIndex >= 0 && moveIndex < moveData.length ? moveData[moveIndex] : null;
             const clockVal = move ? move[`${color}_clock`] : null;
             const clockText = hasClockData ? (formatRemainingClock(clockVal) || "--:--") : "";
             const clockHtml = hasClockData ? `<span class="player-bar-clock">${clockText}</span>` : "";
             el.innerHTML = `<div class="player-bar-name" title="${escapeHtml(name)}">${escapeHtml(name)}${ratingHtml}</div>` +
-                `<div class="player-bar-right"><div class="player-bar-captured">${capturedHtml}</div>${clockHtml}</div>`;
+                `<div class="player-bar-captured">${capturedHtml}</div>${clockHtml}`;
         }
 
         function renderPlayerBars(moveIndex) {
