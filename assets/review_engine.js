@@ -581,6 +581,32 @@
         return clocks;
     }
 
+    function parseBaseTime(headers) {
+        const tc = headers.TimeControl || "";
+        let baseTime = null, increment = 0;
+        if (tc.includes("+")) {
+            const parts = tc.split("+");
+            baseTime = parseInt(parts[0], 10);
+            increment = parseInt(parts[1], 10) || 0;
+            if (!Number.isFinite(baseTime)) baseTime = null;
+        } else if (/^\d+$/.test(tc)) {
+            baseTime = parseInt(tc, 10);
+        }
+        return { baseTime, increment };
+    }
+
+    function computeClockTimeline(history, headers, pgn) {
+        const rawClocks = parseClocks(pgn);
+        if (!rawClocks.length) return history.map(() => ({ w: null, b: null }));
+        const { baseTime } = parseBaseTime(headers);
+        const state = { w: baseTime, b: baseTime };
+        return history.map((move, i) => {
+            const color = move.color;
+            if (rawClocks[i] !== undefined) state[color] = rawClocks[i];
+            return { w: state.w, b: state.b };
+        });
+    }
+
     function computeTimeTaken(history, headers, pgn) {
         const tc = headers.TimeControl || "";
         let baseTime = null, increment = 0;
@@ -809,14 +835,15 @@
         const game = new root.Chess();
         let loaded = false;
         try { loaded = game.load_pgn(pgn); } catch (e) { loaded = false; }
-        if (!loaded) throw new Error("Invalid PGN. Please paste a standard PGN game");
+        const history = game.history({ verbose: true });
+        if (!history || !history.length) {
+            throw new Error("Invalid PGN. Please paste a standard PGN game");
+        }
         const headers = game.header() || {};
         const variant = headers.Variant ? String(headers.Variant).trim() : "";
         if (variant && !/^(standard|from position|chess)$/i.test(variant)) {
             throw new Error("Unsupported chess variant: " + variant + ". Only standard chess is supported");
         }
-        const history = game.history({ verbose: true });
-        if (!history || !history.length) throw new Error("PGN contains no moves");
 
         const startFen = (headers.SetUp === "1" && headers.FEN) ? headers.FEN : START_FEN;
         let temp;
@@ -859,6 +886,7 @@
         const bookSet = new Set(bookPlies);
         const phases = assignPhases(beforeMaps, bookPlies, config);
         const times = computeTimeTaken(history, headers, pgn);
+        const clockTimeline = computeClockTimeline(history, headers, pgn);
         const totalMoves = moveObjs.length;
 
         function checkCancelled() {
@@ -1023,7 +1051,10 @@
                     phase: phases[index],
                     rating_used: rating,
                     is_book: inBook,
-                    time_taken: times[index]
+                    time_taken: times[index],
+                    white_clock: clockTimeline[index] ? clockTimeline[index].w : null,
+                    black_clock: clockTimeline[index] ? clockTimeline[index].b : null,
+                    captured_piece: moveObj.captured ? ((moverColor === "w" ? "b" : "w") + moveObj.captured) : null
                 });
             }
 
@@ -1095,6 +1126,8 @@
                     black_performance: blackPerf,
                     white_rating: whiteRating,
                     black_rating: blackRating,
+                    white_player: headers.White || "White",
+                    black_player: headers.Black || "Black",
                     white_phase: phaseSummary("w"),
                     black_phase: phaseSummary("b"),
                     white_classifications: counts.w,

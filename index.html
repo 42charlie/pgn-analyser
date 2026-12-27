@@ -186,6 +186,26 @@
         }
         .time-pie:hover { opacity: 1; }
         #evalBarContainer.eval-flipped { flex-direction: column-reverse !important; }
+        .player-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-height: 22px;
+            padding: 1px 8px;
+            border: 1px solid rgba(31, 41, 55, 0.9);
+            border-radius: 6px;
+            background: rgba(17, 24, 39, 0.55);
+            font-size: 10px;
+            color: #d1d5db;
+            white-space: nowrap;
+        }
+        .player-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: #e5e7eb; }
+        .player-bar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .player-bar-captured { display: flex; align-items: center; }
+        .captured-icon { width: 14px; height: 14px; margin-left: -3px; opacity: 0.9; }
+        .captured-icon:first-child { margin-left: 0; }
+        .player-bar-clock { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; color: #9ca3af; min-width: 38px; text-align: right; }
         .site-header { background-color: #101828; }
         .header-icon-btn {
             position: relative;
@@ -386,6 +406,9 @@
             <div class="flex flex-col sm:flex-row gap-4 w-full items-stretch justify-center">
                 
                 <div class="board-column w-full md:w-[700px] shrink-0 bg-gray-900 border border-gray-800 rounded-xl shadow-lg flex flex-col overflow-hidden">
+                    <div class="px-4 pt-2">
+                        <div id="playerBarTop" class="player-bar"></div>
+                    </div>
                     
                     <div class="board-inner p-4 flex gap-3">
                         
@@ -404,6 +427,9 @@
                             <!-- Canvas context layer for custom user arrows -->
                             <canvas id="boardCanvas" class="board-canvas-layer"></canvas>
                         </div>
+                    </div>
+                    <div class="px-4 pb-2">
+                        <div id="playerBarBottom" class="player-bar"></div>
                     </div>
 
                     <div class="flex justify-center items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0 gap-2">
@@ -503,6 +529,8 @@
         let activeAnalysis = null;
         let engineInfo = { name: "Stockfish 19 Lite WASM", available: true };
         let activeProfile = "balanced";
+        let playerMeta = { white: { name: "White", rating: null }, black: { name: "Black", rating: null } };
+        let hasClockData = false;
         const SETTINGS_KEY = "pgnAnalyserEngineSettings";
         const ENGINE_PROFILES = {
             fast: { depth: 8, time_limit: 0, multipv: 2, threads: 1 },
@@ -766,6 +794,7 @@
                 if (currentMoveIndex >= 0) {
                     drawArrow(moveData[currentMoveIndex].best_move);
                     renderBoardMoveTag(moveData[currentMoveIndex]);
+                    renderPlayerBars(currentMoveIndex);
                 }
             }
         }
@@ -773,6 +802,80 @@
         function classificationIconName(classification) {
             if (!classification) return '';
             return classification === "Missed Win" ? "Miss" : classification;
+        }
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, (ch) => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            })[ch]);
+        }
+
+        function formatRemainingClock(seconds) {
+            if (seconds === null || seconds === undefined || Number.isNaN(Number(seconds))) return "";
+            let s = Math.max(0, Math.floor(Number(seconds)));
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const sec = s % 60;
+            if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+            return `${m}:${String(sec).padStart(2, "0")}`;
+        }
+
+        function getCapturedPieces(moveIndex) {
+            const white = [];
+            const black = [];
+            const order = { q: 0, r: 1, b: 2, n: 3, p: 4 };
+            for (let i = 0; i <= moveIndex && i < moveData.length; i++) {
+                const cp = moveData[i].captured_piece;
+                if (!cp || cp.length < 2) continue;
+                const color = cp[0];
+                const type = cp[1];
+                if (color === "b") white.push(type);
+                else black.push(type);
+            }
+            white.sort((a, b) => (order[a] ?? 9) - (order[b] ?? 9));
+            black.sort((a, b) => (order[a] ?? 9) - (order[b] ?? 9));
+            return { white, black };
+        }
+
+        function renderPlayerBar(color, moveIndex, elementId) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            const meta = playerMeta[color] || { name: color === "white" ? "White" : "Black", rating: null };
+            const name = meta.name || (color === "white" ? "White" : "Black");
+            const ratingHtml = meta.rating !== null && meta.rating !== undefined
+                ? ` <span class="text-gray-500 font-normal">(${escapeHtml(meta.rating)})</span>`
+                : "";
+            const captured = getCapturedPieces(moveIndex)[color] || [];
+            const pieceColor = color === "white" ? "b" : "w";
+            const capturedHtml = captured.map((type) =>
+                `<img class="captured-icon" src="/assets/themes/dark/${pieceColor}${type}.png" alt="">`
+            ).join("");
+            const move = moveIndex >= 0 && moveIndex < moveData.length ? moveData[moveIndex] : null;
+            const clockVal = move ? move[`${color}_clock`] : null;
+            const clockText = hasClockData ? (formatRemainingClock(clockVal) || "--:--") : "";
+            const clockHtml = hasClockData ? `<span class="player-bar-clock">${clockText}</span>` : "";
+            el.innerHTML = `<div class="player-bar-name" title="${escapeHtml(name)}">${escapeHtml(name)}${ratingHtml}</div>` +
+                `<div class="player-bar-right"><div class="player-bar-captured">${capturedHtml}</div>${clockHtml}</div>`;
+        }
+
+        function renderPlayerBars(moveIndex) {
+            const orientation = board ? board.orientation() : "white";
+            const topColor = orientation === "white" ? "black" : "white";
+            const bottomColor = orientation === "white" ? "white" : "black";
+            renderPlayerBar(topColor, moveIndex, "playerBarTop");
+            renderPlayerBar(bottomColor, moveIndex, "playerBarBottom");
+        }
+
+        function syncPanelHeight() {
+            const boardColumn = document.querySelector(".board-column");
+            const rightPanel = document.querySelector(".review-right-panel");
+            if (!boardColumn || !rightPanel) return;
+            if (window.innerWidth < 768) {
+                rightPanel.style.height = "";
+                return;
+            }
+            const h = boardColumn.getBoundingClientRect().height;
+            rightPanel.style.height = `${Math.min(h, window.innerHeight - 32)}px`;
         }
 
         function clearBoardMoveTag() {
@@ -1261,6 +1364,18 @@
 
         function renderAnalysis(data) {
             moveData = data.moves;
+            const summary = data.summary || {};
+            playerMeta = {
+                white: {
+                    name: summary.white_player || "White",
+                    rating: summary.white_rating ?? null
+                },
+                black: {
+                    name: summary.black_player || "Black",
+                    rating: summary.black_rating ?? null
+                }
+            };
+            hasClockData = moveData.some(m => m.white_clock !== null && m.white_clock !== undefined || m.black_clock !== null && m.black_clock !== undefined);
             
             maxTimeInGame = 1; 
             moveData.forEach(m => {
@@ -1324,6 +1439,7 @@
                 suppressMoveSound = true;
                 goToMove(moveData.length - 1);
                 suppressMoveSound = false;
+                syncPanelHeight();
             }, 50);
         }
 
@@ -1388,6 +1504,7 @@
             gameEngine.load(move.fen); // CRITICAL: Forces Chess.js rules engine to sync with the current FEN position
             updateMaterialDisplay(move.fen);
             renderBoardMoveTag(move);
+            renderPlayerBars(index);
 
             $('.best-move-arrow').remove(); 
             const triggerClasses = ["Inaccuracy", "Mistake", "Blunder", "Miss", "Missed Win", "Tricky", "Great"];
@@ -1474,7 +1591,9 @@
                 if (currentMoveIndex >= 0) {
                     drawArrow(moveData[currentMoveIndex].best_move);
                     renderBoardMoveTag(moveData[currentMoveIndex]);
+                    renderPlayerBars(currentMoveIndex);
                 }
+                syncPanelHeight();
             }
         };
         /* Annotation Engine Subsystem - Fully Stabilized */
