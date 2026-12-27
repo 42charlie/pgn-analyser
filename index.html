@@ -553,10 +553,11 @@
                 <h2 id="feedbackModalTitle" class="text-base font-bold text-gray-100">Feedback / Report</h2>
                 <button type="button" onclick="closeFeedbackModal()" class="text-gray-500 hover:text-white text-xl leading-none cursor-pointer" aria-label="Close">×</button>
             </div>
-            <form id="feedbackForm" action="https://formsubmit.co/791c2295e0d83f38bd915f7d0149b83e" method="POST" class="p-5 space-y-4">
-                <input type="hidden" name="_subject" value="ChessCheck Feedback/Report">
-                <input type="hidden" name="_captcha" value="false">
-                <input type="hidden" name="_template" value="table">
+            <form id="feedbackForm" action="https://api.web3forms.com/submit" method="POST" class="p-5 space-y-4">
+                <input type="hidden" name="access_key" value="3e5da7bb-53f5-4328-9bba-f34dd85fed86">
+                <input type="hidden" name="subject" value="ChessCheck Feedback/Report">
+                <input type="hidden" name="from_name" value="ChessCheck">
+                <input type="checkbox" name="botcheck" class="hidden" style="display:none" tabindex="-1" autocomplete="off">
                 <label class="block text-xs font-semibold text-gray-400">Title
                     <input id="feedbackTitle" name="title" type="text" maxlength="120" class="settings-input w-full mt-1.5" placeholder="Short title" required>
                 </label>
@@ -568,7 +569,7 @@
                     <button type="button" onclick="closeFeedbackModal()" class="text-xs text-gray-300 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg px-4 py-2 transition cursor-pointer">Cancel</button>
                     <button id="feedbackSendBtn" type="submit" class="text-xs text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed rounded-lg px-4 py-2 font-semibold transition cursor-pointer">Send</button>
                 </div>
-                <p class="text-[10px] leading-relaxed text-gray-500">Feedback is sent through FormSubmit to the ChessCheck developer.</p>
+                <p class="text-[10px] leading-relaxed text-gray-500">Feedback is sent through Web3Forms to the ChessCheck developer.</p>
             </form>
         </div>
     </div>
@@ -2124,6 +2125,63 @@
             openAppModal("feedbackModal", "feedbackTitle");
         }
 
+        async function submitFeedbackForm(event) {
+            event.preventDefault();
+            const form = document.getElementById("feedbackForm");
+            const submitBtn = document.getElementById("feedbackSendBtn");
+            const errorEl = document.getElementById("feedbackError");
+            const title = form.querySelector('[name="title"]').value.trim();
+            const message = form.querySelector('[name="message"]').value.trim();
+            if (!title || !message) {
+                if (errorEl) {
+                    errorEl.innerText = "Please add a title and a message.";
+                    errorEl.classList.remove("hidden");
+                }
+                return;
+            }
+            const formData = new FormData(form);
+            formData.append("access_key", "3e5da7bb-53f5-4328-9bba-f34dd85fed86");
+            const originalText = submitBtn ? submitBtn.textContent : "Send";
+            if (submitBtn) {
+                submitBtn.textContent = "Sending...";
+                submitBtn.disabled = true;
+            }
+            if (errorEl) errorEl.classList.add("hidden");
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 15000);
+            try {
+                const response = await fetch("https://api.web3forms.com/submit", {
+                    method: "POST",
+                    body: formData,
+                    signal: controller.signal
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || data.success === false) {
+                    throw new Error(data.message || "Request failed");
+                }
+                form.reset();
+                closeFeedbackModal();
+                showToast("Feedback sent — thank you!");
+            } catch (e) {
+                if (errorEl) {
+                    const subject = encodeURIComponent("[ChessCheck] " + title);
+                    const body = encodeURIComponent(message);
+                    const reason = e && e.name === "AbortError"
+                        ? "Sending timed out. "
+                        : "Could not send feedback right now. ";
+                    errorEl.innerHTML = reason +
+                        `<a class="underline text-emerald-400" href="mailto:marcosdehner2@gmail.com?subject=${subject}&body=${body}">Email it directly instead</a>.`;
+                    errorEl.classList.remove("hidden");
+                }
+            } finally {
+                clearTimeout(timeout);
+                if (submitBtn) {
+                    submitBtn.textContent = originalText;
+                    submitBtn.disabled = false;
+                }
+            }
+        }
+
         function closeFeedbackModal() {
             closeAppModal("feedbackModal");
         }
@@ -2167,6 +2225,11 @@
                 });
             }
         });
+        const feedbackFormEl = document.getElementById("feedbackForm");
+        if (feedbackFormEl) {
+            feedbackFormEl.addEventListener("submit", submitFeedbackForm);
+        }
+
         function handleFeedbackSent() {
             const params = new URLSearchParams(location.search);
             if (params.get("feedback") === "sent") {
