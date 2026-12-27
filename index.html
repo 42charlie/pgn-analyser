@@ -26,6 +26,8 @@
     <link rel="stylesheet" href="/assets/themes/dark/theme.css">
     
     <style>
+        html, body { max-width: 100%; overflow-x: hidden; }
+
         /* Legal Move Highlight Dots */
         .legal-hint-square {
             position: relative;
@@ -196,11 +198,12 @@
             font-size: 12px;
             color: #d1d5db;
             white-space: nowrap;
+            overflow: hidden;
         }
         .player-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: #e5e7eb; text-align: left; }
-        .player-bar-captured { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; }
+        .player-bar-captured { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; overflow: hidden; }
         .captured-group { display: inline-flex; align-items: center; }
-        .player-bar-clock-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+        .player-bar-clock-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
         .player-clock-icon { width: 13px; height: 13px; color: #9ca3af; flex-shrink: 0; }
         .player-bar-clock { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; color: #f3f4f6; font-weight: 700; text-align: right; }
         .player-material-adv { font-size: 11px; font-weight: 700; color: #e5e7eb; }
