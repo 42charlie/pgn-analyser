@@ -284,19 +284,24 @@
             backdrop-filter: blur(4px);
         }
         .feedback-modal.open { display: flex; }
-        .dashboard-layout { flex-direction: column; }
+        .dashboard-layout { flex-direction: column; width: 100%; max-width: 100%; }
+        .review-right-panel { width: 100%; min-width: 0; }
+        .graph-card { min-width: 0; overflow: hidden; }
+        .graph-card > div:last-child { min-width: 0; }
+        .graph-card canvas { max-width: 100%; }
+        .move-panel { min-width: 0; }
 
         @media (min-width: 1100px) {
             .dashboard-layout { flex-direction: row; }
-            .board-column { width: min(700px, calc(100vh - 212px)); }
-            .review-right-panel { height: min(712px, calc(100vh - 230px)); }
+            .board-column { width: min(700px, calc(100vh - 212px)); min-width: 0; }
+            .review-right-panel { flex: 1 1 0%; width: auto; min-width: 0; height: min(712px, calc(100vh - 230px)); }
         }
 
         @media (max-width: 1099px) {
             .board-column { width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; }
             .board-inner { padding: 10px; }
             .graph-card { height: 100px; }
-            .review-right-panel { height: auto; max-width: 750px; margin-left: auto; margin-right: auto; }
+            .review-right-panel { width: 100%; height: auto; max-width: 750px; margin-left: auto; margin-right: auto; }
             .review-right-panel > .move-panel { flex: none; height: min(620px, 72vh); min-height: 420px; }
             .move-row { column-gap: 8px; padding: 4px 6px; }
             .ply-btn { padding: 5px 4px; }
@@ -444,7 +449,7 @@
                     </div>
                 </div>
 
-                <div class="review-right-panel flex-1 w-full max-w-[750px] flex flex-col gap-4 min-h-0">
+                <div class="review-right-panel flex-1 max-w-[750px] flex flex-col gap-4 min-h-0">
                     
                     <div class="graph-card w-full bg-gray-900 border border-gray-800 p-2 pr-4 rounded-xl shadow-lg h-[110px] shrink-0 flex gap-2">
                         
@@ -1600,6 +1605,7 @@
                     renderPlayerBars(currentMoveIndex);
                 }
                 syncPanelHeight();
+                if (evalChart) evalChart.resize();
             }
         };
         /* Annotation Engine Subsystem - Fully Stabilized */
