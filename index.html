@@ -2124,69 +2124,6 @@
             openAppModal("feedbackModal", "feedbackTitle");
         }
 
-        async function submitFeedbackForm(event) {
-            event.preventDefault();
-            const form = document.getElementById("feedbackForm");
-            const sendBtn = document.getElementById("feedbackSendBtn");
-            const errorEl = document.getElementById("feedbackError");
-            const title = form.querySelector('[name="title"]').value.trim();
-            const message = form.querySelector('[name="message"]').value.trim();
-            if (!title || !message) {
-                if (errorEl) {
-                    errorEl.innerText = "Please add a title and a message.";
-                    errorEl.classList.remove("hidden");
-                }
-                return;
-            }
-            const action = form.getAttribute("action") || "";
-            const ajaxUrl = action.includes("/ajax/") ? action : action.replace("https://formsubmit.co/", "https://formsubmit.co/ajax/");
-            const payload = {
-                title,
-                message,
-                _subject: "ChessCheck Feedback/Report",
-                _captcha: "false",
-                _template: "table"
-            };
-            if (sendBtn) {
-                sendBtn.disabled = true;
-                sendBtn.innerText = "Sending...";
-            }
-            if (errorEl) errorEl.classList.add("hidden");
-            const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 8000);
-            try {
-                const res = await fetch(ajaxUrl, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Accept": "application/json"
-                    },
-                    body: JSON.stringify(payload),
-                    signal: controller.signal
-                });
-                if (!res.ok) throw new Error("Request failed");
-                form.reset();
-                closeFeedbackModal();
-                showToast("Feedback sent — thank you!");
-            } catch (e) {
-                if (errorEl) {
-                    const subject = encodeURIComponent("[ChessCheck] " + title);
-                    const body = encodeURIComponent(message);
-                    errorEl.innerHTML = (e && e.name === "AbortError"
-                        ? "Sending timed out. "
-                        : "Could not send feedback right now. ") +
-                        `<a class="underline text-emerald-400" href="mailto:marcosdehner2@gmail.com?subject=${subject}&body=${body}">Email it directly instead</a>.`;
-                    errorEl.classList.remove("hidden");
-                }
-            } finally {
-                clearTimeout(timeout);
-                if (sendBtn) {
-                    sendBtn.disabled = false;
-                    sendBtn.innerText = "Send";
-                }
-            }
-        }
-
         function closeFeedbackModal() {
             closeAppModal("feedbackModal");
         }
