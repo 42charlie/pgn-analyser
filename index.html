@@ -198,11 +198,13 @@
             white-space: nowrap;
         }
         .player-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: #e5e7eb; text-align: left; }
-        .player-bar-captured { display: flex; align-items: center; justify-content: center; gap: 1px; min-width: 0; }
+        .player-bar-captured { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; }
+        .captured-group { display: inline-flex; align-items: center; }
+        .player-bar-clock-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+        .player-clock-icon { width: 13px; height: 13px; color: #9ca3af; flex-shrink: 0; }
         .player-bar-clock { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; color: #f3f4f6; font-weight: 700; text-align: right; }
-        .player-material-adv { font-size: 11px; font-weight: 700; color: #e5e7eb; margin-left: 2px; }
+        .player-material-adv { font-size: 11px; font-weight: 700; color: #e5e7eb; }
         .captured-icon { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.92; }
-        .captured-pawn-stack { display: inline-flex; align-items: center; }
         .captured-icon.pawn.overlap { margin-left: -7px; }
         .eval-column { padding-top: 32px; }
         .site-header { background-color: #101828; }
@@ -841,27 +843,28 @@
                 : "";
             const captured = getCapturedPieces(moveIndex)[color] || [];
             const pieceColor = color === "white" ? "b" : "w";
-            const nonPawns = captured.filter((type) => type !== "p");
-            const pawns = captured.filter((type) => type === "p");
-            const nonPawnHtml = nonPawns.map((type) =>
-                `<img class="captured-icon" src="/assets/themes/dark/${pieceColor}${type}.png" alt="">`
-            ).join("");
-            const pawnHtml = pawns.length
-                ? `<span class="captured-pawn-stack">${pawns.map((type, i) =>
-                    `<img class="captured-icon pawn${i > 0 ? " overlap" : ""}" src="/assets/themes/dark/${pieceColor}${type}.png" alt="">`
+            const capturedGroups = [];
+            for (const type of captured) {
+                const last = capturedGroups[capturedGroups.length - 1];
+                if (last && last.type === type) last.items.push(type);
+                else capturedGroups.push({ type, items: [type] });
+            }
+            const capturedHtml = capturedGroups.map((group) =>
+                `<span class="captured-group">${group.items.map((type, i) =>
+                    `<img class="captured-icon${type === "p" && i > 0 ? " pawn overlap" : ""}" src="/assets/themes/dark/${pieceColor}${type}.png" alt="">`
                 ).join("")}</span>`
-                : "";
+            ).join("");
             const move = moveIndex >= 0 && moveIndex < moveData.length ? moveData[moveIndex] : null;
             const fen = move ? move.fen : START_FEN;
             const diff = getMaterialDiff(fen);
             const advantage = color === "white" ? diff : -diff;
             const materialHtml = advantage > 0 ? `<span class="player-material-adv">+${advantage}</span>` : "";
-            const capturedHtml = nonPawnHtml + pawnHtml + materialHtml;
             const clockVal = move ? move[`${color}_clock`] : null;
             const clockText = hasClockData ? (formatRemainingClock(clockVal) || "--:--") : "";
-            const clockHtml = hasClockData ? `<span class="player-bar-clock">${clockText}</span>` : "";
+            const clockIcon = `<svg class="player-clock-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20m0 18a8 8 0 1 1 0-16a8 8 0 0 1 0 16m.5-13H11v6l5.25 3.15l.75-1.23l-4.5-2.67z"/></svg>`;
+            const clockHtml = hasClockData ? `<span class="player-bar-clock-wrap">${clockIcon}<span class="player-bar-clock">${clockText}</span></span>` : "";
             el.innerHTML = `<div class="player-bar-name" title="${escapeHtml(name)}">${escapeHtml(name)}${ratingHtml}</div>` +
-                `<div class="player-bar-captured">${capturedHtml}</div>${clockHtml}`;
+                `<div class="player-bar-captured">${capturedHtml}${materialHtml}</div>${clockHtml}`;
         }
 
         function renderPlayerBars(moveIndex) {
