@@ -178,13 +178,16 @@
         .highlight-square.hl-Mistake { box-shadow: inset 0 0 0 100px rgba(255, 164, 89, 0.45) !important; }
         .highlight-square.hl-Miss { box-shadow: inset 0 0 0 100px rgba(107, 140, 174, 0.5) !important; }
         .highlight-square.hl-Blunder { box-shadow: inset 0 0 0 100px rgba(250, 65, 45, 0.45) !important; }
-        #myBoard .square-55d63.in-check-glow {
-            box-shadow: inset 0 0 0 3px rgba(239, 68, 68, 0.95), inset 0 0 20px 8px rgba(239, 68, 68, 0.65) !important;
-            animation: checkGlow 1.1s ease-in-out infinite;
+        #myBoard img.in-check-piece {
+            animation: checkPiecePulse 1.1s ease-in-out infinite;
         }
-        @keyframes checkGlow {
-            0%, 100% { filter: brightness(1); }
-            50% { filter: brightness(1.18); }
+        @keyframes checkPiecePulse {
+            0%, 100% {
+                filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.95)) drop-shadow(0 0 10px rgba(239, 68, 68, 0.55));
+            }
+            50% {
+                filter: drop-shadow(0 0 9px rgba(255, 80, 80, 1)) drop-shadow(0 0 18px rgba(239, 68, 68, 0.9));
+            }
         }
 
         .time-pie {
@@ -642,6 +645,7 @@
         let modalLastFocus = null;
         let toastTimer = null;
         const pieceImageCache = {};
+        const themeAudioCache = {};
         const SETTINGS_KEY = "pgnAnalyserEngineSettings";
         const ENGINE_PROFILES = {
             fast: { depth: 8, time_limit: 0, multipv: 2, threads: 1 },
@@ -670,11 +674,17 @@
         }
 
         function playThemeSound(varName) {
-            const url = themeCssUrl(varName);
-            if (!url) return;
             try {
-                const audio = new Audio(url);
-                audio.volume = 0.75;
+                let audio = themeAudioCache[varName];
+                if (!audio) {
+                    const url = themeCssUrl(varName);
+                    if (!url) return;
+                    audio = new Audio(url);
+                    audio.preload = "auto";
+                    audio.volume = 0.75;
+                    themeAudioCache[varName] = audio;
+                }
+                audio.currentTime = 0;
                 audio.play().catch(() => {});
             } catch (e) {}
         }
@@ -697,7 +707,7 @@
         }
 
         function updateCheckGlow() {
-            $('#myBoard .square-55d63').removeClass('in-check-glow');
+            $('#myBoard img.in-check-piece').removeClass('in-check-piece');
             if (!gameEngine || typeof gameEngine.in_check !== 'function' || !gameEngine.in_check()) return;
             const turn = gameEngine.turn();
             const boardState = gameEngine.board();
@@ -706,7 +716,7 @@
                     const piece = boardState[r][c];
                     if (piece && piece.type === 'k' && piece.color === turn) {
                         const sq = String.fromCharCode(97 + c) + (8 - r);
-                        $('#myBoard .square-' + sq).addClass('in-check-glow');
+                        $('#myBoard .square-' + sq).find('img').addClass('in-check-piece');
                         return;
                     }
                 }
@@ -1877,12 +1887,11 @@
             isUserAnalyzing = false;
             selectedSquare = null; // Reset visual hint states completely on navigate
 
-            const isAdjacentMove = Math.abs(currentMoveIndex - index) === 1 && !isUserAnalyzing;
             currentMoveIndex = index; 
             const move = moveData[index];
             if (!suppressMoveSound) playSanSound(move.san, move.turn);
 
-            board.position(move.fen, isAdjacentMove);
+            board.position(move.fen, false);
             gameEngine.load(move.fen); // CRITICAL: Forces Chess.js rules engine to sync with the current FEN position
             updateCheckGlow();
             renderBoardMoveTag(move);
@@ -1907,9 +1916,9 @@
                 const elRect = moveElement.getBoundingClientRect();
                 const listRect = moveListEl.getBoundingClientRect();
                 if (elRect.top < listRect.top) {
-                    moveListEl.scrollTo({ top: moveListEl.scrollTop + (elRect.top - listRect.top), behavior: "smooth" });
+                    moveListEl.scrollTop += elRect.top - listRect.top;
                 } else if (elRect.bottom > listRect.bottom) {
-                    moveListEl.scrollTo({ top: moveListEl.scrollTop + (elRect.bottom - listRect.bottom), behavior: "smooth" });
+                    moveListEl.scrollTop += elRect.bottom - listRect.bottom;
                 }
             }
 
