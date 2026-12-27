@@ -2230,11 +2230,6 @@
                 });
             }
         });
-        const feedbackFormEl = document.getElementById("feedbackForm");
-        if (feedbackFormEl) {
-            feedbackFormEl.addEventListener("submit", submitFeedbackForm);
-        }
-
         function handleFeedbackSent() {
             const params = new URLSearchParams(location.search);
             if (params.get("feedback") === "sent") {
