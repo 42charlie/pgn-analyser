@@ -733,7 +733,8 @@
                 },
                 onDragStart: onDragStart,
                 onDrop: onDrop,
-                onSnapbackEnd: onSnapbackEnd // NEW: Handles custom logic when piece snaps back
+                onSnapbackEnd: onSnapbackEnd, // NEW: Handles custom logic when piece snaps back
+                onMoveEnd: () => { if (typeof updateCheckGlow === "function") updateCheckGlow(); }
             };
             board = ChessBoard('myBoard', cfg);
             adjustEvalBarHeight();
