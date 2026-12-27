@@ -557,7 +557,6 @@
                 <input type="hidden" name="_subject" value="ChessCheck Feedback/Report">
                 <input type="hidden" name="_captcha" value="false">
                 <input type="hidden" name="_template" value="table">
-                <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
                 <label class="block text-xs font-semibold text-gray-400">Title
                     <input id="feedbackTitle" name="title" type="text" maxlength="120" class="settings-input w-full mt-1.5" placeholder="Short title" required>
                 </label>
@@ -2146,8 +2145,7 @@
                 message,
                 _subject: "ChessCheck Feedback/Report",
                 _captcha: "false",
-                _template: "table",
-                _honey: form.querySelector('[name="_honey"]')?.value || ""
+                _template: "table"
             };
             if (sendBtn) {
                 sendBtn.disabled = true;
