@@ -36,7 +36,7 @@ Use `public` as the Cloudflare Pages output directory (build command:
 - `index.html` — browser UI
 - `assets/review_engine.js` — client-side review model + Stockfish WASM bridge
 - `assets/stockfish/` — Stockfish 19 Lite single-threaded WASM worker files
-- `assets/opening.json` — opening book
+- `assets/opening.json` — opening book generated from `lichess-org/chess-openings` (CC0)
 - `assets/moves/` — move classification SVG icons
 - `assets/themes/glass/` — glass board, pieces, and theme CSS
 - `assets/` — favicons, manifest, and logo
