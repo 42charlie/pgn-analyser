@@ -1887,11 +1887,12 @@
             isUserAnalyzing = false;
             selectedSquare = null; // Reset visual hint states completely on navigate
 
+            const isAdjacentMove = Math.abs(currentMoveIndex - index) === 1 && !isUserAnalyzing;
             currentMoveIndex = index; 
             const move = moveData[index];
             if (!suppressMoveSound) playSanSound(move.san, move.turn);
 
-            board.position(move.fen, false);
+            board.position(move.fen, isAdjacentMove);
             gameEngine.load(move.fen); // CRITICAL: Forces Chess.js rules engine to sync with the current FEN position
             updateCheckGlow();
             renderBoardMoveTag(move);
