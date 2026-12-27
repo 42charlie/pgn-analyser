@@ -4,6 +4,9 @@ PUBLIC_DIR := public
 
 # One-way static export for Cloudflare. Overwrites files in public/
 # without touching or deleting backend files.
+clean:
+	@rm -rf $(PUBLIC_DIR)
+	@echo "$(PUBLIC_DIR) removed."
 sync:
 	@mkdir -p $(PUBLIC_DIR)/assets
 	@cp -f index.html $(PUBLIC_DIR)/index.html
