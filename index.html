@@ -284,14 +284,20 @@
             backdrop-filter: blur(4px);
         }
         .feedback-modal.open { display: flex; }
+        .dashboard-layout { flex-direction: column; }
 
-        @media (max-width: 767px) {
-            .board-column { width: 100%; }
+        @media (min-width: 1100px) {
+            .dashboard-layout { flex-direction: row; }
+            .board-column { width: min(700px, calc(100vh - 212px)); }
+            .review-right-panel { height: min(712px, calc(100vh - 230px)); }
+        }
+
+        @media (max-width: 1099px) {
+            .board-column { width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; }
             .board-inner { padding: 10px; }
             .graph-card { height: 100px; }
-            .review-right-panel { height: auto; max-width: 100%; }
+            .review-right-panel { height: auto; max-width: 750px; margin-left: auto; margin-right: auto; }
             .review-right-panel > .move-panel { flex: none; height: min(620px, 72vh); min-height: 420px; }
-            .accuracy-strip { grid-template-columns: 1fr; }
             .move-row { column-gap: 8px; padding: 4px 6px; }
             .ply-btn { padding: 5px 4px; }
             .ply-btn > div { gap: 4px !important; }
@@ -311,6 +317,9 @@
                 padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
             }
             body.dashboard-active #mainContent { padding-bottom: 5rem; }
+        }
+        @media (max-width: 640px) {
+            .accuracy-strip { grid-template-columns: 1fr; }
         }
         @media (max-width: 420px) {
             .badge { font-size: 9px; padding: 1px 4px 1px 2px; gap: 2px; }
@@ -404,9 +413,9 @@
 
         <main id="dashboard" class="hidden flex flex-col gap-4 items-start w-full">
             
-            <div class="flex flex-col sm:flex-row gap-4 w-full items-stretch justify-center">
+            <div class="dashboard-layout flex gap-4 w-full items-stretch justify-center">
                 
-                <div class="board-column w-full md:w-[700px] shrink-0 bg-gray-900 border border-gray-800 rounded-xl shadow-lg flex flex-col overflow-hidden">
+                <div class="board-column w-full shrink-0 bg-gray-900 border border-gray-800 rounded-xl shadow-lg flex flex-col overflow-hidden">
                     <div class="board-inner p-4 flex gap-3 items-start">
                         
                         <div class="w-7 shrink-0 eval-column">
@@ -879,7 +888,7 @@
             const boardColumn = document.querySelector(".board-column");
             const rightPanel = document.querySelector(".review-right-panel");
             if (!boardColumn || !rightPanel) return;
-            if (window.innerWidth < 768) {
+            if (window.innerWidth < 1100) {
                 rightPanel.style.height = "";
                 return;
             }
