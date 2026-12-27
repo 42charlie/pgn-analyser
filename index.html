@@ -287,6 +287,53 @@
             backdrop-filter: blur(4px);
         }
         .feedback-modal.open { display: flex; }
+        .share-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            text-align: left;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid #1f2937;
+            background: rgba(31, 41, 55, 0.45);
+            transition: background 0.15s, border-color 0.15s;
+            cursor: pointer;
+        }
+        .share-option:hover { background: #1f2937; border-color: #374151; }
+        .share-option-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #34d399;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            flex-shrink: 0;
+        }
+        .toast {
+            position: fixed;
+            top: 72px;
+            left: 50%;
+            transform: translate(-50%, -8px);
+            z-index: 90;
+            background: #111827;
+            color: #e5e7eb;
+            border: 1px solid #374151;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+        .toast.show { opacity: 1; transform: translate(-50%, 0); }
         .dashboard-layout { flex-direction: column; width: 100%; max-width: 100%; }
         .review-right-panel { width: 100%; min-width: 0; }
         .graph-card { min-width: 0; overflow: hidden; }
@@ -448,7 +495,7 @@
                     <div class="flex justify-center items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0 gap-2">
                         <button onclick="newGame()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="New Game">New Game</button>
                         <button onclick="flipBoard()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Flip Board">Flip Board</button>
-                        <button id="copyFenBtn" onclick="copyCurrentFen()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1" title="Copy Current FEN">Copy FEN</button>
+                        <button onclick="openShareModal()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-3 py-2 rounded transition cursor-pointer font-bold flex-1 inline-flex items-center justify-center gap-1.5" title="Share"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3a3 3 0 0 0-3-3a3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3a3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65a2.92 2.92 0 0 0 2.92 2.92a2.92 2.92 0 0 0 2.92-2.92A2.92 2.92 0 0 0 18 16.08"/></svg>Share</button>
                     </div>
                 </div>
 
@@ -509,6 +556,8 @@
                 <input type="hidden" name="_subject" value="ChessCheck Feedback/Report">
                 <input type="hidden" name="_captcha" value="false">
                 <input type="hidden" name="_template" value="table">
+                <input type="hidden" name="_next" id="feedbackNext" value="">
+                <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
                 <label class="block text-xs font-semibold text-gray-400">Title
                     <input id="feedbackTitle" name="title" type="text" maxlength="120" class="settings-input w-full mt-1.5" placeholder="Short title" required>
                 </label>
@@ -519,14 +568,49 @@
                     <button type="button" onclick="closeFeedbackModal()" class="text-xs text-gray-300 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg px-4 py-2 transition cursor-pointer">Cancel</button>
                     <button type="submit" class="text-xs text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg px-4 py-2 font-semibold transition cursor-pointer">Send</button>
                 </div>
+                <p class="text-[10px] leading-relaxed text-gray-500">Feedback is sent through FormSubmit to the ChessCheck developer.</p>
             </form>
         </div>
     </div>
+
+    <div id="shareModal" class="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+        <div class="w-full max-w-md bg-gray-900 border border-gray-800 rounded-xl shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-gray-800">
+                <h2 id="shareModalTitle" class="text-base font-bold text-gray-100">Share</h2>
+                <button type="button" onclick="closeShareModal()" class="text-gray-500 hover:text-white text-xl leading-none cursor-pointer" aria-label="Close">×</button>
+            </div>
+            <div class="p-4 space-y-2">
+                <button type="button" onclick="shareMoveImage()" class="share-option">
+                    <span class="share-option-badge">PNG</span>
+                    <span><span class="block text-sm font-semibold text-gray-100">Picture of this move</span><span class="block text-[11px] text-gray-500">Download the current board position</span></span>
+                </button>
+                <button type="button" onclick="shareMoveGif()" class="share-option">
+                    <span class="share-option-badge">GIF</span>
+                    <span><span class="block text-sm font-semibold text-gray-100">GIF of the move</span><span class="block text-[11px] text-gray-500">Animate before and after the move</span></span>
+                </button>
+                <button type="button" onclick="copyFenFromShare()" class="share-option">
+                    <span class="share-option-badge">FEN</span>
+                    <span><span class="block text-sm font-semibold text-gray-100">Copy FEN</span><span class="block text-[11px] text-gray-500">Copy the current position</span></span>
+                </button>
+                <button type="button" onclick="copyPgnFromShare()" class="share-option">
+                    <span class="share-option-badge">PGN</span>
+                    <span><span class="block text-sm font-semibold text-gray-100">Copy PGN</span><span class="block text-[11px] text-gray-500">Copy the game notation</span></span>
+                </button>
+                <button type="button" onclick="copyReviewLink()" class="share-option">
+                    <span class="share-option-badge">LINK</span>
+                    <span><span class="block text-sm font-semibold text-gray-100">Share the review</span><span class="block text-[11px] text-gray-500">Copy a link that re-analyzes this game</span></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script src="/assets/vendor/jquery-3.6.0.min.js"></script>
     <script src="/assets/vendor/chessboard-1.0.0.min.js"></script>
     <script src="/assets/vendor/chess-0.10.3.min.js"></script>
     <script src="/assets/vendor/chart-4.4.7.umd.min.js"></script>
+    <script src="/assets/vendor/gif.js"></script>
     <script src="/assets/review_engine.js"></script>
     
     <script>
@@ -544,6 +628,10 @@
         let activeProfile = "balanced";
         let playerMeta = { white: { name: "White", rating: null }, black: { name: "Black", rating: null } };
         let hasClockData = false;
+        let currentPgnText = "";
+        let modalLastFocus = null;
+        let toastTimer = null;
+        const pieceImageCache = {};
         const SETTINGS_KEY = "pgnAnalyserEngineSettings";
         const ENGINE_PROFILES = {
             fast: { depth: 8, time_limit: 0, multipv: 2, threads: 1 },
@@ -776,25 +864,220 @@
             if(boardHeight > 0) $('#evalBarContainer').height(boardHeight);
         }
 
-        function copyCurrentFen() {
-            // Fallback to START_FEN if no move is reviewed yet
-            const fen = (currentMoveIndex >= 0 && moveData[currentMoveIndex]) ? moveData[currentMoveIndex].fen : START_FEN;
-            
-            navigator.clipboard.writeText(fen).then(() => {
-                const btn = document.getElementById('copyFenBtn');
-                const oldText = btn.innerHTML;
-                
-                // Slick temporary button state feedback
-                btn.innerHTML = '✓ Copied!';
-                btn.classList.add('text-emerald-400');
-                
-                setTimeout(() => {
-                    btn.innerHTML = oldText;
-                    btn.classList.remove('text-emerald-400');
-                }, 1200);
-            }).catch(err => {
-                console.error("Failed to copy FEN: ", err);
+        function showToast(message) {
+            const el = document.getElementById("toast");
+            if (!el) return;
+            el.innerText = message;
+            el.classList.add("show");
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+        }
+
+        function fallbackCopyText(text) {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        async function copyTextToClipboard(text, successMessage) {
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    fallbackCopyText(text);
+                }
+                if (successMessage) showToast(successMessage);
+            } catch (e) {
+                fallbackCopyText(text);
+                if (successMessage) showToast(successMessage);
+            }
+        }
+
+        function getCurrentFen() {
+            return (currentMoveIndex >= 0 && moveData[currentMoveIndex]) ? moveData[currentMoveIndex].fen : START_FEN;
+        }
+
+        function loadImage(src) {
+            if (pieceImageCache[src]) return Promise.resolve(pieceImageCache[src]);
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => { pieceImageCache[src] = img; resolve(img); };
+                img.onerror = () => reject(new Error("Could not load image: " + src));
+                img.src = src;
             });
+        }
+
+        function shareHighlightColor(classification) {
+            const map = {
+                Brilliant: "rgba(38, 194, 163, 0.45)",
+                Great: "rgba(116, 155, 191, 0.45)",
+                Tricky: "rgba(122, 102, 244, 0.45)",
+                Book: "rgba(213, 164, 125, 0.45)",
+                Best: "rgba(129, 182, 76, 0.45)",
+                Excellent: "rgba(129, 182, 76, 0.45)",
+                Good: "rgba(149, 183, 118, 0.45)",
+                Inaccuracy: "rgba(247, 198, 49, 0.45)",
+                Mistake: "rgba(255, 164, 89, 0.45)",
+                Miss: "rgba(107, 140, 174, 0.5)",
+                Blunder: "rgba(250, 65, 45, 0.45)"
+            };
+            return map[classification] || "rgba(234, 179, 8, 0.35)";
+        }
+
+        async function renderPositionCanvas(fen, size, highlightMove) {
+            const canvas = document.createElement("canvas");
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext("2d");
+            const boardImg = await loadImage("/assets/themes/dark/board.png");
+            ctx.drawImage(boardImg, 0, 0, size, size);
+            const orientation = board ? board.orientation() : "white";
+            const cell = size / 8;
+            const squareToCell = (sq) => {
+                const file = sq.charCodeAt(0) - 97;
+                const rank = parseInt(sq[1], 10) - 1;
+                return orientation === "white" ? [file, 7 - rank] : [7 - file, rank];
+            };
+            if (highlightMove && highlightMove.from_square && highlightMove.to_square) {
+                ctx.fillStyle = shareHighlightColor(highlightMove.classification);
+                for (const sq of [highlightMove.from_square, highlightMove.to_square]) {
+                    const [col, row] = squareToCell(sq);
+                    ctx.fillRect(col * cell, row * cell, cell, cell);
+                }
+            }
+            const rows = fen.split(" ")[0].split("/");
+            const draws = [];
+            for (let r = 0; r < 8; r++) {
+                let file = 0;
+                for (const ch of rows[r]) {
+                    if (ch >= "1" && ch <= "8") {
+                        file += parseInt(ch, 10);
+                        continue;
+                    }
+                    const color = ch === ch.toUpperCase() ? "w" : "b";
+                    const type = ch.toLowerCase();
+                    const col = orientation === "white" ? file : 7 - file;
+                    const row = orientation === "white" ? r : 7 - r;
+                    draws.push({ src: `/assets/themes/dark/${color}${type}.png`, col, row });
+                    file++;
+                }
+            }
+            const images = await Promise.all(draws.map((d) => loadImage(d.src)));
+            draws.forEach((d, i) => ctx.drawImage(images[i], d.col * cell, d.row * cell, cell, cell));
+            return canvas;
+        }
+
+        function canvasToBlob(canvas, type) {
+            return new Promise((resolve) => canvas.toBlob(resolve, type));
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        async function shareMoveImage() {
+            closeShareModal();
+            try {
+                showToast("Creating picture...");
+                const move = currentMoveIndex >= 0 ? moveData[currentMoveIndex] : null;
+                const canvas = await renderPositionCanvas(getCurrentFen(), 900, move);
+                const blob = await canvasToBlob(canvas, "image/png");
+                if (!blob) throw new Error("Could not create image");
+                downloadBlob(blob, `chesscheck-move-${Math.max(1, currentMoveIndex + 1)}.png`);
+                showToast("Picture downloaded");
+            } catch (e) {
+                showToast("Could not create picture");
+            }
+        }
+
+        async function shareMoveGif() {
+            closeShareModal();
+            if (!moveData.length || currentMoveIndex < 0) {
+                showToast("Open a move first");
+                return;
+            }
+            if (typeof GIF === "undefined") {
+                showToast("GIF export unavailable");
+                return;
+            }
+            try {
+                showToast("Creating GIF...");
+                const beforeFen = currentMoveIndex === 0 ? START_FEN : moveData[currentMoveIndex - 1].fen;
+                const afterFen = moveData[currentMoveIndex].fen;
+                const beforeCanvas = await renderPositionCanvas(beforeFen, 480, null);
+                const afterCanvas = await renderPositionCanvas(afterFen, 480, moveData[currentMoveIndex]);
+                const gif = new GIF({
+                    workers: 2,
+                    quality: 10,
+                    width: 480,
+                    height: 480,
+                    workerScript: "/assets/vendor/gif.worker.js"
+                });
+                gif.addFrame(beforeCanvas, { delay: 600, copy: true });
+                gif.addFrame(afterCanvas, { delay: 900, copy: true });
+                gif.on("finished", (blob) => {
+                    downloadBlob(blob, `chesscheck-move-${currentMoveIndex + 1}.gif`);
+                    showToast("GIF downloaded");
+                });
+                gif.render();
+            } catch (e) {
+                showToast("Could not create GIF");
+            }
+        }
+
+        function copyFenFromShare() {
+            closeShareModal();
+            copyTextToClipboard(getCurrentFen(), "FEN copied");
+        }
+
+        function copyPgnFromShare() {
+            closeShareModal();
+            const pgn = currentPgnText || document.getElementById("pgnInput").value.trim();
+            if (!pgn) {
+                showToast("No PGN to copy");
+                return;
+            }
+            copyTextToClipboard(pgn, "PGN copied");
+        }
+
+        function encodePgnParam(pgn) {
+            const bytes = new TextEncoder().encode(pgn);
+            let bin = "";
+            bytes.forEach((b) => { bin += String.fromCharCode(b); });
+            return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+        }
+
+        function decodePgnParam(value) {
+            let s = value.replace(/-/g, "+").replace(/_/g, "/");
+            while (s.length % 4) s += "=";
+            const bin = atob(s);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new TextDecoder().decode(bytes);
+        }
+
+        function copyReviewLink() {
+            closeShareModal();
+            const pgn = currentPgnText || document.getElementById("pgnInput").value.trim();
+            if (!pgn) {
+                showToast("No review to share");
+                return;
+            }
+            const encoded = encodePgnParam(pgn);
+            const url = `${location.origin}${location.pathname}#review=${encoded}`;
+            copyTextToClipboard(url, "Review link copied");
         }
         
         function flipBoard() {
@@ -1028,6 +1311,7 @@
         async function submitGame() {
             const pgn = document.getElementById("pgnInput").value.trim();
             if (!pgn) return;
+            currentPgnText = pgn;
             if (!window.ChessReview) {
                 showProgress({ phase: "Error: review engine failed to load", percent: 0, completed: 0, total: 0 });
                 return;
@@ -1087,6 +1371,7 @@
             document.getElementById("headerSection").classList.remove("hidden");
             const speech = document.getElementById("speechSection");
             if (speech) speech.classList.remove("hidden");
+            if (location.hash) history.replaceState(null, "", location.pathname + location.search);
             window.scrollTo(0, 0);
         }
 
@@ -1766,33 +2051,50 @@
             ctx.restore();
         }
 
-        let feedbackLastFocus = null;
-
-        function openFeedbackModal() {
-            const modal = document.getElementById("feedbackModal");
+        function openAppModal(modalId, focusId) {
+            const modal = document.getElementById(modalId);
             if (!modal) return;
-            feedbackLastFocus = document.activeElement;
+            modalLastFocus = document.activeElement;
             modal.classList.add("open");
             setTimeout(() => {
-                const title = document.getElementById("feedbackTitle");
-                if (title) title.focus();
+                const target = focusId ? document.getElementById(focusId) : modal.querySelector("button");
+                if (target) target.focus();
             }, 0);
         }
 
-        function closeFeedbackModal() {
-            const modal = document.getElementById("feedbackModal");
+        function closeAppModal(modalId) {
+            const modal = document.getElementById(modalId);
             if (modal) modal.classList.remove("open");
-            if (feedbackLastFocus && typeof feedbackLastFocus.focus === "function") {
-                feedbackLastFocus.focus();
+            if (modalLastFocus && typeof modalLastFocus.focus === "function") {
+                modalLastFocus.focus();
             }
-            feedbackLastFocus = null;
+            modalLastFocus = null;
+        }
+
+        function openFeedbackModal() {
+            const next = document.getElementById("feedbackNext");
+            if (next) next.value = `${location.origin}${location.pathname}?feedback=sent`;
+            openAppModal("feedbackModal", "feedbackTitle");
+        }
+
+        function closeFeedbackModal() {
+            closeAppModal("feedbackModal");
+        }
+
+        function openShareModal() {
+            openAppModal("shareModal", null);
+        }
+
+        function closeShareModal() {
+            closeAppModal("shareModal");
         }
 
         document.addEventListener("keydown", (e) => {
-            const modal = document.getElementById("feedbackModal");
-            if (!modal || !modal.classList.contains("open")) return;
+            const modal = document.querySelector(".feedback-modal.open");
+            if (!modal) return;
             if (e.key === "Escape") {
-                closeFeedbackModal();
+                if (modal.id === "feedbackModal") closeFeedbackModal();
+                else closeShareModal();
                 return;
             }
             if (e.key === "Tab") {
@@ -1810,14 +2112,41 @@
                 }
             }
         });
-        const feedbackModalEl = document.getElementById("feedbackModal");
-        if (feedbackModalEl) {
-            feedbackModalEl.addEventListener("click", (e) => {
-                if (e.target === feedbackModalEl) closeFeedbackModal();
-            });
+        ["feedbackModal", "shareModal"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener("click", (e) => {
+                    if (e.target === el) closeAppModal(id);
+                });
+            }
+        });
+
+        function handleFeedbackSent() {
+            const params = new URLSearchParams(location.search);
+            if (params.get("feedback") === "sent") {
+                showToast("Thanks for your feedback!");
+                history.replaceState(null, "", location.pathname + location.hash);
+            }
         }
 
-        initEngineSettings();
+        async function handleSharedReview() {
+            const hash = location.hash || "";
+            if (!hash.startsWith("#review=")) return;
+            try {
+                const pgn = decodePgnParam(hash.slice("#review=".length));
+                if (!pgn) return;
+                document.getElementById("pgnInput").value = pgn;
+                currentPgnText = pgn;
+                await submitGame();
+            } catch (e) {
+                showToast("Could not read shared review link");
+            }
+        }
+
+        initEngineSettings().then(() => {
+            handleFeedbackSent();
+            handleSharedReview();
+        });
     </script>
 </body>
 </html>
