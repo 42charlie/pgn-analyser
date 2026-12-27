@@ -611,6 +611,7 @@
     <script src="/assets/vendor/chess-0.10.3.min.js"></script>
     <script src="/assets/vendor/chart-4.4.7.umd.min.js"></script>
     <script src="/assets/vendor/gif.js"></script>
+    <script src="/assets/vendor/lz-string-1.5.0.min.js"></script>
     <script src="/assets/review_engine.js"></script>
     
     <script>
@@ -969,6 +970,23 @@
             }
             const images = await Promise.all(draws.map((d) => loadImage(d.src)));
             draws.forEach((d, i) => ctx.drawImage(images[i], d.col * cell, d.row * cell, cell, cell));
+            if (highlightMove && highlightMove.to_square) {
+                const iconName = classificationIconName(highlightMove.classification);
+                if (iconName && iconName !== "Good") {
+                    try {
+                        const iconImg = await loadImage(`/assets/moves/${iconName}.svg`);
+                        const [col, row] = squareToCell(highlightMove.to_square);
+                        const iconSize = cell * 0.36;
+                        const cx = (col + 1) * cell;
+                        const cy = row * cell;
+                        ctx.save();
+                        ctx.shadowColor = "rgba(0,0,0,0.45)";
+                        ctx.shadowBlur = cell * 0.05;
+                        ctx.drawImage(iconImg, cx - iconSize / 2, cy - iconSize / 2, iconSize, iconSize);
+                        ctx.restore();
+                    } catch (e) {}
+                }
+            }
             return canvas;
         }
 
@@ -1068,6 +1086,29 @@
             return new TextDecoder().decode(bytes);
         }
 
+        function compactPgnForShare(pgn) {
+            const keepHeaders = new Set([
+                "White", "Black", "WhiteElo", "BlackElo", "TimeControl",
+                "Result", "SetUp", "FEN", "Variant", "ECO", "ECOUrl"
+            ]);
+            const headers = [];
+            const moves = [];
+            for (const rawLine of pgn.replace(/\r\n/g, "\n").split("\n")) {
+                const line = rawLine.trim();
+                if (!line) continue;
+                if (line.startsWith("[")) {
+                    const m = line.match(/^\[([A-Za-z0-9_]+)/);
+                    if (m && keepHeaders.has(m[1])) headers.push(line);
+                } else {
+                    const cleaned = line.replace(/\{[^}]*\}/g, (comment) =>
+                        comment.includes("%clk") ? comment : ""
+                    ).replace(/\s+/g, " ").trim();
+                    if (cleaned) moves.push(cleaned);
+                }
+            }
+            return headers.join("\n") + (headers.length ? "\n\n" : "") + moves.join(" ");
+        }
+
         function copyReviewLink() {
             closeShareModal();
             const pgn = currentPgnText || document.getElementById("pgnInput").value.trim();
@@ -1075,7 +1116,13 @@
                 showToast("No review to share");
                 return;
             }
-            const encoded = encodePgnParam(pgn);
+            const compact = compactPgnForShare(pgn);
+            let encoded;
+            if (window.LZString) {
+                encoded = "lz." + LZString.compressToEncodedURIComponent(compact);
+            } else {
+                encoded = encodePgnParam(compact);
+            }
             const url = `${location.origin}${location.pathname}#review=${encoded}`;
             copyTextToClipboard(url, "Review link copied");
         }
@@ -2133,7 +2180,14 @@
             const hash = location.hash || "";
             if (!hash.startsWith("#review=")) return;
             try {
-                const pgn = decodePgnParam(hash.slice("#review=".length));
+                const raw = hash.slice("#review=".length);
+                let pgn;
+                if (raw.startsWith("lz.")) {
+                    if (!window.LZString) throw new Error("Missing decoder");
+                    pgn = LZString.decompressFromEncodedURIComponent(raw.slice(3));
+                } else {
+                    pgn = decodePgnParam(raw);
+                }
                 if (!pgn) return;
                 document.getElementById("pgnInput").value = pgn;
                 currentPgnText = pgn;
