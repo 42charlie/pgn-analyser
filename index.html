@@ -346,6 +346,21 @@
             transition: opacity 0.2s, transform 0.2s;
         }
         .toast.show { opacity: 1; transform: translate(-50%, 0); }
+        .settings-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 9px;
+            border-radius: 8px;
+            border: 1px solid #1f2937;
+            background: rgba(31, 41, 55, 0.45);
+            font-size: 11px;
+            color: #d1d5db;
+            cursor: pointer;
+        }
+        .settings-toggle:hover { background: #1f2937; }
+        .settings-toggle input { accent-color: #10b981; width: 14px; height: 14px; flex-shrink: 0; }
+        .settings-toggle img { width: 16px; height: 16px; flex-shrink: 0; }
         .dashboard-layout { flex-direction: column; width: 100%; max-width: 100%; }
         .review-right-panel { width: 100%; min-width: 0; }
         .graph-card { min-width: 0; overflow: hidden; }
@@ -405,6 +420,10 @@
                 <img src="/assets/logo.png" alt="ChessCheck" class="h-9 w-auto">
             </a>
             <nav class="flex items-center justify-end gap-2">
+                <button type="button" onclick="openSettingsModal()"
+                   class="header-icon-btn" data-tip="Settings" aria-label="Settings">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 0 1 8.5 12A3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5a3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.22l-2.49 1c-.52-.39-1.06-.73-1.69-.98l-.37-2.65A.506.506 0 0 0 14 2h-4c-.25 0-.46.18-.5.42l-.37 2.65c-.63.25-1.17.59-1.69.98l-2.49-1c-.22-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66c-.19.15-.25.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.06.74 1.69.99l.37 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.37-2.65c.63-.26 1.17-.59 1.69-.99l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64z"/></svg>
+                </button>
                 <a href="https://ko-fi.com/chesscheck" target="_blank" rel="noopener noreferrer"
                    class="header-icon-btn donate" data-tip="Donate to support ChessCheck" aria-label="Donate to support ChessCheck">
                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 21.35l-1.45-1.32C5.4 15.36 2 12.27 2 8.5C2 5.41 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.08C13.09 3.81 14.76 3 16.5 3C19.58 3 22 5.41 22 8.5c0 3.77-3.4 6.86-8.55 11.53z"/></svg>
@@ -621,6 +640,23 @@
         </div>
     </div>
 
+    <div id="settingsModal" class="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+        <div class="w-full max-w-md bg-gray-900 border border-gray-800 rounded-xl shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-gray-800">
+                <h2 id="settingsModalTitle" class="text-base font-bold text-gray-100">Settings</h2>
+                <button type="button" onclick="closeSettingsModal()" class="text-gray-500 hover:text-white text-xl leading-none cursor-pointer" aria-label="Close">×</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs leading-relaxed text-gray-400">Choose which move classification badges appear in the move list, on the board, and in shared images.</p>
+                <div id="classificationSettings" class="grid grid-cols-2 gap-2"></div>
+                <div class="flex justify-between gap-2 pt-1">
+                    <button type="button" onclick="resetClassificationSettings()" class="text-xs text-gray-300 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg px-4 py-2 transition cursor-pointer">Reset defaults</button>
+                    <button type="button" onclick="closeSettingsModal()" class="text-xs text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg px-4 py-2 font-semibold transition cursor-pointer">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script src="/assets/vendor/jquery-3.7.1.min.js"></script>
@@ -672,6 +708,78 @@
         let whatIf = { active: false, baseIndex: -1, baseFen: "", moves: [], requestId: 0 };
         let whatIfBusy = false;
         let whatIfPending = null;
+        const CLASSIFICATIONS = ["Brilliant", "Great", "Tricky", "Best", "Excellent", "Good", "Book", "Inaccuracy", "Mistake", "Miss", "Blunder"];
+        const DEFAULT_HIDDEN_CLASSIFICATIONS = ["Good", "Excellent"];
+        const CLASSIFICATION_SETTINGS_KEY = "pgnAnalyserHiddenClassifications";
+        let hiddenClassifications = new Set(DEFAULT_HIDDEN_CLASSIFICATIONS);
+
+        function loadClassificationSettings() {
+            try {
+                const raw = localStorage.getItem(CLASSIFICATION_SETTINGS_KEY);
+                if (!raw) {
+                    hiddenClassifications = new Set(DEFAULT_HIDDEN_CLASSIFICATIONS);
+                    return;
+                }
+                const parsed = JSON.parse(raw);
+                if (!Array.isArray(parsed)) {
+                    hiddenClassifications = new Set(DEFAULT_HIDDEN_CLASSIFICATIONS);
+                    return;
+                }
+                const allowed = new Set(CLASSIFICATIONS);
+                hiddenClassifications = new Set(parsed.filter((name) => typeof name === "string" && allowed.has(name)));
+            } catch (e) {
+                hiddenClassifications = new Set(DEFAULT_HIDDEN_CLASSIFICATIONS);
+            }
+        }
+
+        function saveClassificationSettings() {
+            try {
+                localStorage.setItem(CLASSIFICATION_SETTINGS_KEY, JSON.stringify(Array.from(hiddenClassifications)));
+            } catch (e) {}
+        }
+
+        function isClassificationVisible(classification) {
+            if (!classification) return false;
+            const name = classification === "Missed Win" ? "Miss" : classification;
+            return !hiddenClassifications.has(name);
+        }
+
+        function renderClassificationSettings() {
+            const container = document.getElementById("classificationSettings");
+            if (!container) return;
+            container.innerHTML = "";
+            for (const name of CLASSIFICATIONS) {
+                const label = document.createElement("label");
+                label.className = "settings-toggle";
+                const checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.checked = !hiddenClassifications.has(name);
+                checkbox.addEventListener("change", () => {
+                    if (checkbox.checked) hiddenClassifications.delete(name);
+                    else hiddenClassifications.add(name);
+                    saveClassificationSettings();
+                    refreshClassificationVisibility();
+                });
+                const img = document.createElement("img");
+                img.src = `/assets/moves/${name}.svg`;
+                img.alt = "";
+                const text = document.createElement("span");
+                text.textContent = name;
+                label.appendChild(checkbox);
+                label.appendChild(img);
+                label.appendChild(text);
+                container.appendChild(label);
+            }
+        }
+
+        function refreshClassificationVisibility() {
+            if (moveData.length) {
+                renderMoveList();
+                if (currentMoveIndex >= 0 && moveData[currentMoveIndex]) {
+                    renderBoardMoveTag(moveData[currentMoveIndex]);
+                }
+            }
+        }
 
         // --- Theme helpers (reads variables from chess.com/theme/mytheme.css) ---
         function themeCssUrl(varName) {
@@ -1029,7 +1137,7 @@
             draws.forEach((d, i) => ctx.drawImage(images[i], d.col * cell, d.row * cell, cell, cell));
             if (highlightMove && highlightMove.to_square) {
                 const iconName = classificationIconName(highlightMove.classification);
-                if (iconName && iconName !== "Good") {
+                if (iconName && isClassificationVisible(iconName)) {
                     try {
                         const iconImg = await loadImage(`/assets/moves/${iconName}.svg`);
                         const [col, row] = squareToCell(highlightMove.to_square);
@@ -1441,7 +1549,7 @@
             clearBoardMoveTag();
             if (!move) return;
             const name = classificationIconName(move.classification);
-            if (!name || name === "Good") return;
+            if (!name || !isClassificationVisible(name)) return;
             let toSq = move.to_square;
             if (!toSq) {
                 try {
@@ -1627,7 +1735,7 @@
             if (!classification) return '';
             const classMap = {"Missed Win": "Miss"};
             const name = classMap[classification] || classification;
-            if (name === "Good") return '';
+            if (!isClassificationVisible(name)) return '';
             const icon = name === "Best" ? "Best" : name;
             const title = reasons && reasons.length ? ` title="${String(reasons[reasons.length - 1]).replace(/"/g, '&quot;')}"` : '';
             return `<span class="badge badge-${name}"${title}><img src="/assets/moves/${icon}.svg" alt="">${name}</span>`;
@@ -1907,6 +2015,49 @@
             });
         }
 
+        function renderMoveList() {
+            const moveListDiv = document.getElementById("moveList");
+            if (!moveListDiv) return;
+            moveListDiv.innerHTML = "";
+            const turns = [];
+            for (let i = 0; i < moveData.length; i += 2) {
+                turns.push({
+                    number: Math.floor(i / 2) + 1,
+                    whitePly: moveData[i], whiteIdx: i,
+                    blackPly: moveData[i + 1], blackIdx: i + 1
+                });
+            }
+            turns.forEach((turn) => {
+                const w = turn.whitePly;
+                const b = turn.blackPly;
+                const turnHtml = `
+                    <div class="move-row">
+                        <div style="color: #6b7280; font-size: 11px; font-weight: bold; text-align: right;">${turn.number}.</div>
+                        <div onclick="userGoToMove(${turn.whiteIdx})" id="ply-${turn.whiteIdx}" class="ply-btn">
+                            <span style="font-weight: bold; color: #f3f4f6;">${escapeHtml(w.san)}</span>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                ${getBadgeHtml(w.classification, w.reasons)}
+                                ${getTimeHtml(w.time_taken, maxTimeInGame)}
+                            </div>
+                        </div>
+                        ${b ? `
+                        <div onclick="userGoToMove(${turn.blackIdx})" id="ply-${turn.blackIdx}" class="ply-btn">
+                            <span style="font-weight: bold; color: #9ca3af;">${escapeHtml(b.san)}</span>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                ${getBadgeHtml(b.classification, b.reasons)}
+                                ${getTimeHtml(b.time_taken, maxTimeInGame)}
+                            </div>
+                        </div>
+                        ` : '<div></div>'}
+                    </div>
+                `;
+                moveListDiv.insertAdjacentHTML("beforeend", turnHtml);
+            });
+            if (currentMoveIndex >= 0) {
+                $(`#ply-${currentMoveIndex}`).addClass("active");
+            }
+        }
+
         function renderAnalysis(data) {
             moveData = data.moves;
             const summary = data.summary || {};
@@ -1940,45 +2091,7 @@
                     adjustEvalBarHeight();
                 } 
 
-                const moveListDiv = document.getElementById("moveList");
-                moveListDiv.innerHTML = "";
-
-                const turns = [];
-                for (let i = 0; i < moveData.length; i += 2) {
-                    turns.push({
-                        number: Math.floor(i / 2) + 1,
-                        whitePly: moveData[i], whiteIdx: i,
-                        blackPly: moveData[i+1], blackIdx: i+1
-                    });
-                }
-
-                turns.forEach((turn) => {
-                    const w = turn.whitePly;
-                    const b = turn.blackPly;
-
-                    let turnHtml = `
-                        <div class="move-row">
-                            <div style="color: #6b7280; font-size: 11px; font-weight: bold; text-align: right;">${turn.number}.</div>
-                            <div onclick="userGoToMove(${turn.whiteIdx})" id="ply-${turn.whiteIdx}" class="ply-btn">
-                                <span style="font-weight: bold; color: #f3f4f6;">${escapeHtml(w.san)}</span>
-                                <div style="display:flex; align-items:center; gap:8px;">
-                                    ${getBadgeHtml(w.classification, w.reasons)}
-                                    ${getTimeHtml(w.time_taken, maxTimeInGame)}
-                                </div>
-                            </div>
-                            ${b ? `
-                            <div onclick="userGoToMove(${turn.blackIdx})" id="ply-${turn.blackIdx}" class="ply-btn">
-                                <span style="font-weight: bold; color: #9ca3af;">${escapeHtml(b.san)}</span>
-                                <div style="display:flex; align-items:center; gap:8px;">
-                                    ${getBadgeHtml(b.classification, b.reasons)}
-                                    ${getTimeHtml(b.time_taken, maxTimeInGame)}
-                                </div>
-                            </div>
-                            ` : '<div></div>'}
-                        </div>
-                    `;
-                    moveListDiv.insertAdjacentHTML('beforeend', turnHtml);
-                });
+                renderMoveList();
 
                 document.getElementById("openingName").innerText = data.summary.opening || "Standard Game";
                 renderAccuracyStrip(data);
@@ -2397,12 +2510,29 @@
             closeAppModal("shareModal");
         }
 
+        function openSettingsModal() {
+            renderClassificationSettings();
+            openAppModal("settingsModal", null);
+        }
+
+        function closeSettingsModal() {
+            closeAppModal("settingsModal");
+        }
+
+        function resetClassificationSettings() {
+            hiddenClassifications = new Set(DEFAULT_HIDDEN_CLASSIFICATIONS);
+            saveClassificationSettings();
+            renderClassificationSettings();
+            refreshClassificationVisibility();
+        }
+
         document.addEventListener("keydown", (e) => {
             const modal = document.querySelector(".feedback-modal.open");
             if (!modal) return;
             if (e.key === "Escape") {
                 if (modal.id === "feedbackModal") closeFeedbackModal();
-                else closeShareModal();
+                else if (modal.id === "shareModal") closeShareModal();
+                else closeSettingsModal();
                 return;
             }
             if (e.key === "Tab") {
@@ -2420,7 +2550,7 @@
                 }
             }
         });
-        ["feedbackModal", "shareModal"].forEach((id) => {
+        ["feedbackModal", "shareModal", "settingsModal"].forEach((id) => {
             const el = document.getElementById(id);
             if (el) {
                 el.addEventListener("click", (e) => {
@@ -2463,6 +2593,7 @@
             }
         }
 
+        loadClassificationSettings();
         initEngineSettings().then(() => {
             handleFeedbackSent();
             handleSharedReview();
