@@ -32,7 +32,6 @@
         brilliant_max_ep_loss: 0.02,
         great_max_ep_loss: 0.02,
         miss_min_ep_loss: 0.05,
-        enable_tricky: false
     };
 
     class AnalysisCancelled extends Error {
@@ -359,16 +358,14 @@
             }
         }
 
-        const tricky = false;
-
         let book = false;
-        if (inBook && !brilliant && !great && !tricky && ["Best", "Excellent", "Good"].includes(base)) {
+        if (inBook && !brilliant && !great && ["Best", "Excellent", "Good"].includes(base)) {
             book = true;
             reasons.push("book:opening_theory");
         }
 
         let miss = false;
-        if (!brilliant && !great && !tricky && !book &&
+        if (!brilliant && !great && !book &&
             ["Inaccuracy", "Mistake", "Blunder"].includes(base) &&
             epBefore >= winTh && epAfter < winTh && epLoss >= config.miss_min_ep_loss) {
             miss = true;
@@ -378,7 +375,6 @@
         let label = base;
         if (brilliant) label = "Brilliant";
         else if (great) label = "Great";
-        else if (tricky) label = "Tricky";
         else if (book) label = "Book";
         else if (miss) label = "Miss";
 
@@ -1126,7 +1122,7 @@
                 return out;
             }
 
-            const keyClasses = new Set(["Brilliant", "Great", "Tricky", "Miss", "Blunder", "Mistake"]);
+            const keyClasses = new Set(["Brilliant", "Great", "Miss", "Blunder", "Mistake"]);
             const keyMoments = [];
             analyzedMoves.forEach((m) => {
                 if (keyClasses.has(m.classification)) {

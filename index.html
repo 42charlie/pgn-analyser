@@ -98,7 +98,6 @@
         /* Chess.com classification colors (from moves_svg_icons.html) */
         .badge-Brilliant { background-color: rgba(38, 194, 163, 0.16); color: #26c2a3; border: 1px solid rgba(38, 194, 163, 0.45); }
         .badge-Great { background-color: rgba(116, 155, 191, 0.16); color: #9cc0e4; border: 1px solid rgba(116, 155, 191, 0.45); }
-        .badge-Tricky { background-color: rgba(122, 102, 244, 0.18); color: #a99cff; border: 1px solid rgba(122, 102, 244, 0.45); }
         .badge-Book { background-color: rgba(213, 164, 125, 0.16); color: #d5a47d; border: 1px solid rgba(213, 164, 125, 0.45); }
         .badge-Best { background-color: rgba(129, 182, 76, 0.16); color: #9fd36a; border: 1px solid rgba(129, 182, 76, 0.45); }
         .badge-Excellent { background-color: rgba(129, 182, 76, 0.12); color: #81b64c; border: 1px solid rgba(129, 182, 76, 0.35); }
@@ -169,7 +168,6 @@
         .highlight-square { box-shadow: inset 0 0 0 100px rgba(234, 179, 8, 0.45) !important; }
         .highlight-square.hl-Brilliant { box-shadow: inset 0 0 0 100px rgba(38, 194, 163, 0.45) !important; }
         .highlight-square.hl-Great { box-shadow: inset 0 0 0 100px rgba(116, 155, 191, 0.45) !important; }
-        .highlight-square.hl-Tricky { box-shadow: inset 0 0 0 100px rgba(122, 102, 244, 0.45) !important; }
         .highlight-square.hl-Book { box-shadow: inset 0 0 0 100px rgba(213, 164, 125, 0.45) !important; }
         .highlight-square.hl-Best { box-shadow: inset 0 0 0 100px rgba(129, 182, 76, 0.45) !important; }
         .highlight-square.hl-Excellent { box-shadow: inset 0 0 0 100px rgba(129, 182, 76, 0.45) !important; }
@@ -361,6 +359,67 @@
         .settings-toggle:hover { background: #1f2937; }
         .settings-toggle input { accent-color: #10b981; width: 14px; height: 14px; flex-shrink: 0; }
         .settings-toggle img { width: 16px; height: 16px; flex-shrink: 0; }
+        .settings-modal-body { max-height: 72vh; overflow-y: auto; }
+        .settings-section {
+            border: 1px solid #1f2937;
+            border-radius: 10px;
+            padding: 12px;
+            background: rgba(17, 24, 39, 0.35);
+        }
+        .settings-section-title {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #9ca3af;
+            font-weight: 700;
+        }
+        .settings-section-desc { font-size: 11px; color: #6b7280; margin: 4px 0 8px; line-height: 1.5; }
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 6px 0;
+            cursor: pointer;
+        }
+        .setting-row + .setting-row { border-top: 1px solid rgba(31, 41, 55, 0.6); }
+        .setting-row-label { display: block; font-size: 12px; color: #e5e7eb; font-weight: 500; }
+        .setting-row-desc { display: block; font-size: 10px; color: #6b7280; margin-top: 1px; }
+        .switch {
+            appearance: none;
+            width: 34px;
+            height: 19px;
+            border-radius: 999px;
+            background: #374151;
+            border: 1px solid #4b5563;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+            flex-shrink: 0;
+        }
+        .switch:checked { background: #10b981; border-color: #10b981; }
+        .switch::before {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            background: #fff;
+            transition: transform 0.15s;
+        }
+        .switch:checked::before { transform: translateX(15px); }
+        .settings-select { background: #111827; border: 1px solid #374151; border-radius: 6px; padding: 4px 7px; color: #e5e7eb; font-size: 11px; outline: none; }
+        .settings-select:focus { border-color: #10b981; }
+        .settings-range { accent-color: #10b981; width: 96px; }
+        body.hide-eval-bar .eval-column { display: none; }
+        body.hide-engine-line #engineLineContainer { display: none; }
+        body.hide-player-bars .player-bar { display: none; }
+        body.hide-captured .player-bar-captured { display: none; }
+        body.hide-clocks .player-bar-clock-wrap { display: none; }
+        body.hide-accuracy #accuracyStrip { display: none; }
+        body.hide-coordinates #myBoard .notation-322f9 { display: none; }
         .dashboard-layout { flex-direction: column; width: 100%; max-width: 100%; }
         .review-right-panel { width: 100%; min-width: 0; }
         .graph-card { min-width: 0; overflow: hidden; }
@@ -420,10 +479,6 @@
                 <img src="/assets/logo.png" alt="ChessCheck" class="h-9 w-auto">
             </a>
             <nav class="flex items-center justify-end gap-2">
-                <button type="button" onclick="openSettingsModal()"
-                   class="header-icon-btn" data-tip="Settings" aria-label="Settings">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 0 1 8.5 12A3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5a3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.22l-2.49 1c-.52-.39-1.06-.73-1.69-.98l-.37-2.65A.506.506 0 0 0 14 2h-4c-.25 0-.46.18-.5.42l-.37 2.65c-.63.25-1.17.59-1.69.98l-2.49-1c-.22-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66c-.19.15-.25.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.06.74 1.69.99l.37 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.37-2.65c.63-.26 1.17-.59 1.69-.99l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64z"/></svg>
-                </button>
                 <a href="https://ko-fi.com/chesscheck" target="_blank" rel="noopener noreferrer"
                    class="header-icon-btn donate" data-tip="Donate to support ChessCheck" aria-label="Donate to support ChessCheck">
                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 21.35l-1.45-1.32C5.4 15.36 2 12.27 2 8.5C2 5.41 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.08C13.09 3.81 14.76 3 16.5 3C19.58 3 22 5.41 22 8.5c0 3.77-3.4 6.86-8.55 11.53z"/></svg>
@@ -435,6 +490,10 @@
                 <button type="button" onclick="openFeedbackModal()"
                    class="header-icon-btn" data-tip="Feedback/Report" aria-label="Feedback/Report">
                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 8h-2.81c-.45-.8-1.07-1.5-1.82-2L17 4.41L15.59 3l-2.17 2.17a6 6 0 0 0-2.83 0L8.41 3L7 4.41L8.62 6c-.75.5-1.36 1.21-1.81 2H4v2h2.09c-.06.33-.09.66-.09 1v1H4v2h2v1c0 .34.03.67.09 1H4v2h2.81A5.99 5.99 0 0 0 15 20.18c.91-.52 1.67-1.28 2.19-2.18H20v-2h-2.09c.06-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.03-.67-.09-1H20zm-4 7a4 4 0 0 1-4 4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4a4 4 0 0 1 4 4zm-2-5v2h-4v-2zm-4 4h4v2h-4z"/></svg>
+                </button>
+                <button type="button" onclick="openSettingsModal()"
+                   class="header-icon-btn" data-tip="Settings" aria-label="Settings">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 0 1 8.5 12A3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5a3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.22l-2.49 1c-.52-.39-1.06-.73-1.69-.98l-.37-2.65A.506.506 0 0 0 14 2h-4c-.25 0-.46.18-.5.42l-.37 2.65c-.63.25-1.17.59-1.69.98l-2.49-1c-.22-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66c-.19.15-.25.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.06.74 1.69.99l.37 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.37-2.65c.63-.26 1.17-.59 1.69-.99l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64z"/></svg>
                 </button>
             </nav>
         </div>
@@ -641,18 +700,119 @@
     </div>
 
     <div id="settingsModal" class="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
-        <div class="w-full max-w-md bg-gray-900 border border-gray-800 rounded-xl shadow-2xl overflow-hidden">
+        <div class="w-full max-w-2xl bg-gray-900 border border-gray-800 rounded-xl shadow-2xl overflow-hidden">
             <div class="flex items-center justify-between px-5 py-4 border-b border-gray-800">
                 <h2 id="settingsModalTitle" class="text-base font-bold text-gray-100">Settings</h2>
                 <button type="button" onclick="closeSettingsModal()" class="text-gray-500 hover:text-white text-xl leading-none cursor-pointer" aria-label="Close">×</button>
             </div>
-            <div class="p-5 space-y-4">
-                <p class="text-xs leading-relaxed text-gray-400">Choose which move classification badges appear in the move list, on the board, and in shared images.</p>
-                <div id="classificationSettings" class="grid grid-cols-2 gap-2"></div>
-                <div class="flex justify-between gap-2 pt-1">
-                    <button type="button" onclick="resetClassificationSettings()" class="text-xs text-gray-300 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg px-4 py-2 transition cursor-pointer">Reset defaults</button>
-                    <button type="button" onclick="closeSettingsModal()" class="text-xs text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg px-4 py-2 font-semibold transition cursor-pointer">Done</button>
+            <div class="settings-modal-body p-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-4">
+                        <section class="settings-section">
+                            <h3 class="settings-section-title">Move badges</h3>
+                            <p class="settings-section-desc">Choose which classifications appear in the move list, on the board, and in shared images.</p>
+                            <div id="classificationSettings" class="grid grid-cols-2 gap-2"></div>
+                        </section>
+                        <section class="settings-section">
+                            <h3 class="settings-section-title">Board &amp; pieces</h3>
+                            <p class="settings-section-desc">Control how moves and positions are displayed.</p>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Best-move arrows</span><span class="setting-row-desc">Show engine arrows on the board</span></span>
+                                <input type="checkbox" class="switch" data-pref="bestMoveArrows">
+                            </label>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Last-move highlights</span><span class="setting-row-desc">Color the squares of the last move</span></span>
+                                <input type="checkbox" class="switch" data-pref="lastMoveHighlights">
+                            </label>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Check glow</span><span class="setting-row-desc">Glow the king when in check</span></span>
+                                <input type="checkbox" class="switch" data-pref="checkGlow">
+                            </label>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Piece move animation</span><span class="setting-row-desc">Animate pieces between moves</span></span>
+                                <input type="checkbox" class="switch" data-pref="pieceAnimation">
+                            </label>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Show coordinates</span><span class="setting-row-desc">Show files and ranks on the board</span></span>
+                                <input type="checkbox" class="switch" data-pref="coordinates">
+                            </label>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Board orientation</span><span class="setting-row-desc">Default side at the bottom</span></span>
+                                <select class="settings-select" data-pref="boardOrientation">
+                                    <option value="white">White</option>
+                                    <option value="black">Black</option>
+                                </select>
+                            </label>
+                        </section>
+                    </div>
+                    <div class="space-y-4">
+                        <section class="settings-section">
+                            <h3 class="settings-section-title">Review panels</h3>
+                            <p class="settings-section-desc">Choose which review panels and details stay visible.</p>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Evaluation bar</span><span class="setting-row-desc">Show engine evaluation bar</span></span>
+                                <input type="checkbox" class="switch" data-pref="evalBar">
+                            </label>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Engine line</span><span class="setting-row-desc">Show suggested continuation</span></span>
+                                <input type="checkbox" class="switch" data-pref="engineLine">
+                            </label>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Player bars</span><span class="setting-row-desc">Show players above and below the board</span></span>
+                                <input type="checkbox" class="switch" data-pref="playerBars">
+                            </label>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Captured pieces &amp; material</span><span class="setting-row-desc">Show captured pieces and advantage</span></span>
+                                <input type="checkbox" class="switch" data-pref="capturedPieces">
+                            </label>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Player clocks</span><span class="setting-row-desc">Show remaining time per player</span></span>
+                                <input type="checkbox" class="switch" data-pref="clocks">
+                            </label>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Accuracy &amp; phases</span><span class="setting-row-desc">Show player accuracy and phase accuracy</span></span>
+                                <input type="checkbox" class="switch" data-pref="accuracyStrip">
+                            </label>
+                        </section>
+                        <section class="settings-section">
+                            <h3 class="settings-section-title">Playback &amp; sound</h3>
+                            <p class="settings-section-desc">Personalize sounds, playback speed, and default analysis profile.</p>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Sound effects</span><span class="setting-row-desc">Play move, capture, check, and result sounds</span></span>
+                                <input type="checkbox" class="switch" data-pref="soundEnabled">
+                            </label>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Sound volume</span><span class="setting-row-desc">Adjust sound effect volume</span></span>
+                                <span class="flex items-center gap-2">
+                                    <input type="range" class="settings-range" min="0" max="1" step="0.05" data-pref="soundVolume">
+                                    <span id="soundVolumeValue" class="text-[10px] text-gray-500 w-8 text-right">75%</span>
+                                </span>
+                            </label>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Auto-play speed</span><span class="setting-row-desc">Time between moves during autoplay</span></span>
+                                <select class="settings-select" data-pref="autoPlaySpeed">
+                                    <option value="600">Fast</option>
+                                    <option value="900">Quick</option>
+                                    <option value="1200">Normal</option>
+                                    <option value="1600">Slow</option>
+                                    <option value="2000">Very slow</option>
+                                </select>
+                            </label>
+                            <label class="setting-row">
+                                <span><span class="setting-row-label">Default engine profile</span><span class="setting-row-desc">Used when starting a review</span></span>
+                                <select class="settings-select" data-pref="defaultProfile">
+                                    <option value="fast">Fast</option>
+                                    <option value="balanced">Balanced</option>
+                                    <option value="deep">Deep</option>
+                                </select>
+                            </label>
+                        </section>
+                    </div>
                 </div>
+            </div>
+            <div class="flex justify-between gap-2 px-4 py-3 border-t border-gray-800">
+                <button type="button" onclick="resetSettings()" class="text-xs text-gray-300 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg px-4 py-2 transition cursor-pointer">Reset defaults</button>
+                <button type="button" onclick="closeSettingsModal()" class="text-xs text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg px-4 py-2 font-semibold transition cursor-pointer">Done</button>
             </div>
         </div>
     </div>
@@ -708,10 +868,146 @@
         let whatIf = { active: false, baseIndex: -1, baseFen: "", moves: [], requestId: 0 };
         let whatIfBusy = false;
         let whatIfPending = null;
-        const CLASSIFICATIONS = ["Brilliant", "Great", "Tricky", "Best", "Excellent", "Good", "Book", "Inaccuracy", "Mistake", "Miss", "Blunder"];
+        const CLASSIFICATIONS = ["Brilliant", "Great", "Best", "Excellent", "Good", "Book", "Inaccuracy", "Mistake", "Miss", "Blunder"];
         const DEFAULT_HIDDEN_CLASSIFICATIONS = ["Good", "Excellent"];
         const CLASSIFICATION_SETTINGS_KEY = "pgnAnalyserHiddenClassifications";
+        const PREFERENCES_KEY = "pgnAnalyserPreferences";
+        const DEFAULT_PREFERENCES = {
+            bestMoveArrows: true,
+            lastMoveHighlights: true,
+            checkGlow: true,
+            pieceAnimation: true,
+            coordinates: true,
+            boardOrientation: "white",
+            evalBar: true,
+            engineLine: true,
+            playerBars: true,
+            capturedPieces: true,
+            clocks: true,
+            accuracyStrip: true,
+            soundEnabled: true,
+            soundVolume: 0.75,
+            autoPlaySpeed: 1200,
+            defaultProfile: "balanced"
+        };
         let hiddenClassifications = new Set(DEFAULT_HIDDEN_CLASSIFICATIONS);
+        let preferences = { ...DEFAULT_PREFERENCES };
+
+        function loadPreferences() {
+            preferences = { ...DEFAULT_PREFERENCES };
+            try {
+                const raw = localStorage.getItem(PREFERENCES_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return;
+                for (const key of Object.keys(DEFAULT_PREFERENCES)) {
+                    if (!Object.prototype.hasOwnProperty.call(parsed, key)) continue;
+                    const def = DEFAULT_PREFERENCES[key];
+                    const val = parsed[key];
+                    if (typeof def === "boolean") {
+                        if (typeof val === "boolean") preferences[key] = val;
+                    } else if (typeof def === "number") {
+                        if (typeof val === "number" && Number.isFinite(val)) {
+                            if (key === "soundVolume") preferences[key] = Math.max(0, Math.min(1, val));
+                            else if (key === "autoPlaySpeed") preferences[key] = Math.max(300, Math.min(5000, val));
+                            else preferences[key] = val;
+                        }
+                    } else if (key === "defaultProfile") {
+                        if (typeof val === "string" && ENGINE_PROFILES[val]) preferences[key] = val;
+                    } else if (key === "boardOrientation") {
+                        if (val === "white" || val === "black") preferences[key] = val;
+                    }
+                }
+            } catch (e) {
+                preferences = { ...DEFAULT_PREFERENCES };
+            }
+        }
+
+        function savePreferences() {
+            try {
+                localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
+            } catch (e) {}
+        }
+
+        function updateAudioVolumes() {
+            Object.values(themeAudioCache).forEach((audio) => {
+                if (audio) audio.volume = preferences.soundVolume;
+            });
+        }
+
+        function applyPreferences() {
+            const body = document.body;
+            body.classList.toggle("hide-eval-bar", !preferences.evalBar);
+            body.classList.toggle("hide-engine-line", !preferences.engineLine);
+            body.classList.toggle("hide-player-bars", !preferences.playerBars);
+            body.classList.toggle("hide-captured", !preferences.capturedPieces);
+            body.classList.toggle("hide-clocks", !preferences.clocks);
+            body.classList.toggle("hide-accuracy", !preferences.accuracyStrip);
+            body.classList.toggle("hide-coordinates", !preferences.coordinates);
+            document.querySelectorAll("[data-pref]").forEach((el) => {
+                const key = el.dataset.pref;
+                if (!(key in preferences)) return;
+                if (el.type === "checkbox") el.checked = !!preferences[key];
+                else el.value = String(preferences[key]);
+            });
+            const volumeValue = document.getElementById("soundVolumeValue");
+            if (volumeValue) volumeValue.innerText = `${Math.round(preferences.soundVolume * 100)}%`;
+            updateAudioVolumes();
+        }
+
+        function handlePreferenceChange(key) {
+            if (key === "bestMoveArrows" && !preferences.bestMoveArrows) {
+                $(".best-move-arrow").remove();
+            } else if (key === "lastMoveHighlights") {
+                if (!preferences.lastMoveHighlights) {
+                    $("#myBoard .square-55d63").removeClass(HIGHLIGHT_CLASSES);
+                } else if (currentMoveIndex >= 0 && moveData[currentMoveIndex]) {
+                    applyLastMoveHighlights(moveData[currentMoveIndex]);
+                }
+            } else if (key === "checkGlow") {
+                updateCheckGlow();
+            } else if (key === "evalBar" || key === "playerBars") {
+                setTimeout(() => {
+                    if (board) {
+                        board.resize();
+                        adjustEvalBarHeight();
+                    }
+                    syncPanelHeight();
+                }, 0);
+            } else if (key === "boardOrientation" && board) {
+                board.orientation(preferences.boardOrientation);
+                const evalContainer = document.getElementById("evalBarContainer");
+                if (evalContainer) evalContainer.classList.toggle("eval-flipped", preferences.boardOrientation === "black");
+                if (currentMoveIndex >= 0 && moveData[currentMoveIndex]) {
+                    drawArrow(moveData[currentMoveIndex].best_move);
+                    renderBoardMoveTag(moveData[currentMoveIndex]);
+                    renderPlayerBars(currentMoveIndex);
+                }
+                updateCheckGlow();
+                syncPanelHeight();
+            } else if (key === "defaultProfile") {
+                selectEngineProfile(preferences.defaultProfile);
+            } else if (key === "soundEnabled" || key === "soundVolume") {
+                updateAudioVolumes();
+            }
+        }
+
+        function bindPreferenceControls() {
+            document.querySelectorAll("[data-pref]").forEach((el) => {
+                const handler = () => {
+                    const key = el.dataset.pref;
+                    if (!(key in DEFAULT_PREFERENCES)) return;
+                    if (el.type === "checkbox") preferences[key] = el.checked;
+                    else if (el.type === "range" || key === "autoPlaySpeed") preferences[key] = Number(el.value);
+                    else preferences[key] = el.value;
+                    savePreferences();
+                    applyPreferences();
+                    handlePreferenceChange(key);
+                };
+                el.addEventListener("change", handler);
+                if (el.type === "range") el.addEventListener("input", handler);
+            });
+        }
 
         function loadClassificationSettings() {
             try {
@@ -790,6 +1086,7 @@
         }
 
         function playThemeSound(varName) {
+            if (!preferences.soundEnabled) return;
             try {
                 let audio = themeAudioCache[varName];
                 if (!audio) {
@@ -797,9 +1094,9 @@
                     if (!url) return;
                     audio = new Audio(url);
                     audio.preload = "auto";
-                    audio.volume = 0.75;
                     themeAudioCache[varName] = audio;
                 }
+                audio.volume = preferences.soundVolume;
                 audio.currentTime = 0;
                 audio.play().catch(() => {});
             } catch (e) {}
@@ -824,6 +1121,7 @@
 
         function updateCheckGlow() {
             $('#myBoard img.in-check-piece').removeClass('in-check-piece');
+            if (!preferences.checkGlow) return;
             if (!gameEngine || typeof gameEngine.in_check !== 'function' || !gameEngine.in_check()) return;
             const turn = gameEngine.turn();
             const boardState = gameEngine.board();
@@ -843,6 +1141,8 @@
             const cfg = {
                 position: 'start',
                 draggable: true,
+                orientation: preferences.boardOrientation,
+                showNotation: preferences.coordinates,
                 pieceTheme: (piece) => {
                     const themed = themeCssUrl(`--theme-piece-set-${piece.toLowerCase()}`);
                     return themed || `/assets/themes/dark/${piece.toLowerCase()}.png`;
@@ -853,6 +1153,8 @@
                 onMoveEnd: () => { if (typeof updateCheckGlow === "function") updateCheckGlow(); }
             };
             board = ChessBoard('myBoard', cfg);
+            const evalContainer = document.getElementById('evalBarContainer');
+            if (evalContainer) evalContainer.classList.toggle('eval-flipped', board.orientation() === 'black');
             adjustEvalBarHeight();
             setupBoardCanvas();
             setupRightClickHandlers();
@@ -999,11 +1301,12 @@
             }
         }
 
-        const HIGHLIGHT_CLASSES = "highlight-square hl-Brilliant hl-Great hl-Tricky hl-Book hl-Best hl-Excellent hl-Good hl-Inaccuracy hl-Mistake hl-Miss hl-Blunder";
+        const HIGHLIGHT_CLASSES = "highlight-square hl-Brilliant hl-Great hl-Book hl-Best hl-Excellent hl-Good hl-Inaccuracy hl-Mistake hl-Miss hl-Blunder";
 
         function applyLastMoveHighlights(move) {
             if (!move) return;
             $('#myBoard .square-55d63').removeClass(HIGHLIGHT_CLASSES);
+            if (!preferences.lastMoveHighlights) return;
             const prevFen = (currentMoveIndex === 0) ? START_FEN : moveData[currentMoveIndex - 1].fen;
             const changedSquares = getChangedSquares(prevFen, move.fen);
             const hlClass = classificationIconName(move.classification);
@@ -1082,7 +1385,6 @@
             const map = {
                 Brilliant: "rgba(38, 194, 163, 0.45)",
                 Great: "rgba(116, 155, 191, 0.45)",
-                Tricky: "rgba(122, 102, 244, 0.45)",
                 Book: "rgba(213, 164, 125, 0.45)",
                 Best: "rgba(129, 182, 76, 0.45)",
                 Excellent: "rgba(129, 182, 76, 0.45)",
@@ -1580,9 +1882,13 @@
         function selectEngineProfile(profile) {
             if (!ENGINE_PROFILES[profile]) return;
             activeProfile = profile;
+            preferences.defaultProfile = profile;
+            savePreferences();
             saveEngineSettings();
             updateEngineProfileUI();
             updateEngineInfoLabel();
+            const sel = document.querySelector('[data-pref="defaultProfile"]');
+            if (sel) sel.value = profile;
         }
 
         function saveEngineSettings() {
@@ -1602,7 +1908,8 @@
         async function initEngineSettings() {
             let saved = null;
             try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null"); } catch (e) {}
-            activeProfile = saved && saved.profile && ENGINE_PROFILES[saved.profile] ? saved.profile : "balanced";
+            const fallbackProfile = ENGINE_PROFILES[preferences.defaultProfile] ? preferences.defaultProfile : "balanced";
+            activeProfile = saved && saved.profile && ENGINE_PROFILES[saved.profile] ? saved.profile : fallbackProfile;
             updateEngineProfileUI();
             updateEngineInfoLabel();
         }
@@ -1835,6 +2142,7 @@
 
         function drawArrow(bestMoveUci) {
             $('.best-move-arrow').remove(); 
+            if (!preferences.bestMoveArrows) return;
             if (!bestMoveUci || bestMoveUci.length < 4) return;
 
             const fromSq = bestMoveUci.substring(0, 2);
@@ -2124,7 +2432,7 @@
                     } else {
                         stopAutoPlay(); // Reached end
                     }
-                }, 1200); // 1.2 seconds per move
+                }, preferences.autoPlaySpeed);
             }
         }
 
@@ -2163,14 +2471,14 @@
             const move = moveData[index];
             if (!suppressMoveSound) playSanSound(move.san, move.turn);
 
-            board.position(move.fen, isAdjacentMove);
+            board.position(move.fen, isAdjacentMove && preferences.pieceAnimation);
             gameEngine.load(move.fen); // CRITICAL: Forces Chess.js rules engine to sync with the current FEN position
             updateCheckGlow();
             renderBoardMoveTag(move);
             renderPlayerBars(index);
 
             $('.best-move-arrow').remove(); 
-            const triggerClasses = ["Inaccuracy", "Mistake", "Blunder", "Miss", "Missed Win", "Tricky", "Great"];
+            const triggerClasses = ["Inaccuracy", "Mistake", "Blunder", "Miss", "Missed Win", "Great"];
             if (triggerClasses.includes(move.classification)) {
                 drawArrow(move.best_move);
             }
@@ -2512,6 +2820,7 @@
 
         function openSettingsModal() {
             renderClassificationSettings();
+            applyPreferences();
             openAppModal("settingsModal", null);
         }
 
@@ -2519,11 +2828,32 @@
             closeAppModal("settingsModal");
         }
 
-        function resetClassificationSettings() {
+        function resetSettings() {
             hiddenClassifications = new Set(DEFAULT_HIDDEN_CLASSIFICATIONS);
+            preferences = { ...DEFAULT_PREFERENCES };
             saveClassificationSettings();
+            savePreferences();
+            applyPreferences();
             renderClassificationSettings();
             refreshClassificationVisibility();
+            selectEngineProfile(preferences.defaultProfile);
+            updateCheckGlow();
+            if (!preferences.bestMoveArrows) $(".best-move-arrow").remove();
+            if (board) {
+                board.orientation(preferences.boardOrientation);
+                const evalContainer = document.getElementById("evalBarContainer");
+                if (evalContainer) evalContainer.classList.toggle("eval-flipped", preferences.boardOrientation === "black");
+                board.resize();
+                adjustEvalBarHeight();
+                if (currentMoveIndex >= 0 && moveData[currentMoveIndex]) {
+                    applyLastMoveHighlights(moveData[currentMoveIndex]);
+                    drawArrow(moveData[currentMoveIndex].best_move);
+                    renderBoardMoveTag(moveData[currentMoveIndex]);
+                    renderPlayerBars(currentMoveIndex);
+                }
+                updateCheckGlow();
+                syncPanelHeight();
+            }
         }
 
         document.addEventListener("keydown", (e) => {
@@ -2594,6 +2924,9 @@
         }
 
         loadClassificationSettings();
+        loadPreferences();
+        bindPreferenceControls();
+        applyPreferences();
         initEngineSettings().then(() => {
             handleFeedbackSent();
             handleSharedReview();
