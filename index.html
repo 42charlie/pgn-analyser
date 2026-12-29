@@ -413,7 +413,7 @@
         .settings-select { background: #111827; border: 1px solid #374151; border-radius: 6px; padding: 4px 7px; color: #e5e7eb; font-size: 11px; outline: none; }
         .settings-select:focus { border-color: #10b981; }
         .settings-range { accent-color: #10b981; width: 96px; }
-        body.hide-eval-bar .eval-column { display: none; }
+        body.hide-eval-bar .eval-column { visibility: hidden; pointer-events: none; }
         body.hide-engine-line #engineLineContainer { display: none; }
         body.hide-player-bars .player-bar { display: none; }
         body.hide-captured .player-bar-captured { display: none; }
@@ -968,7 +968,7 @@
                 updateCheckGlow();
             } else if (key === "evalBar" || key === "playerBars") {
                 setTimeout(() => {
-                    if (board) {
+                    if (key === "playerBars" && board) {
                         board.resize();
                         adjustEvalBarHeight();
                     }
