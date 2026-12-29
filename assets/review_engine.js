@@ -816,6 +816,45 @@
         }
     }
 
+    async function analyzePosition(fen, config) {
+        config = Object.assign({}, DEFAULT_CONFIG, config || {});
+        const g = new root.Chess(fen);
+        const turn = fen.split(" ")[1] === "w" ? "w" : "b";
+        if (g.in_checkmate()) {
+            return {
+                lines: [],
+                best_move: null,
+                white_eval: { cp: null, mate: turn === "w" ? -1 : 1 },
+                suggested_line: ""
+            };
+        }
+        if (g.in_stalemate() || g.insufficient_material() || g.in_draw()) {
+            return {
+                lines: [],
+                best_move: null,
+                white_eval: { cp: 0, mate: null },
+                suggested_line: ""
+            };
+        }
+        const engine = getEngine();
+        await engine.ensureMultipv(config.multipv);
+        const lines = await engine.analyze(fen, config.depth, config.time_limit);
+        if (!lines.length) {
+            return {
+                lines: [],
+                best_move: null,
+                white_eval: { cp: 0, mate: null },
+                suggested_line: ""
+            };
+        }
+        return {
+            lines,
+            best_move: lines[0].move,
+            white_eval: lines[0].white_eval,
+            suggested_line: formatSuggestedLine(fen, lines[0].pv || [])
+        };
+    }
+
     let sharedEngine = null;
     function getEngine() {
         if (!sharedEngine) sharedEngine = new StockfishEngine();
@@ -1181,6 +1220,7 @@
         phaseGrade,
         loadOpeningBook,
         analyzeGame,
+        analyzePosition,
         getEngine,
         resetEngine,
         boardMapFromFen,

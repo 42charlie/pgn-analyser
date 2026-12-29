@@ -537,6 +537,11 @@
                         
                         <div id="moveList" class="flex-1 min-h-0 overflow-y-auto pb-2 font-mono text-sm"></div>
 
+                        <div id="variationBar" class="hidden px-4 py-2 bg-emerald-950/30 border-t border-gray-800 text-xs text-gray-200 flex items-center gap-2">
+                            <span class="text-emerald-400 font-bold shrink-0">Variation</span>
+                            <span id="variationMoves" class="font-mono text-[11px] truncate flex-1"></span>
+                            <button type="button" onclick="exitVariation()" class="text-[10px] text-gray-300 hover:text-white bg-gray-800 border border-gray-700 rounded px-2 py-1 shrink-0 cursor-pointer">Back to game</button>
+                        </div>
                         <div id="engineLineContainer" class="px-4 py-2.5 bg-emerald-950/20 border-t border-gray-800 text-xs text-gray-300 flex items-center gap-3">
                             <span class="text-emerald-400 font-bold shrink-0">💡</span>
                             <span id="engineLineText" class="font-mono italic tracking-wide truncate"></span>
@@ -664,6 +669,9 @@
         // NEW: Track the currently selected piece square for click toggling
         let selectedSquare = null;
         let suppressMoveSound = false;
+        let whatIf = { active: false, baseIndex: -1, baseFen: "", moves: [], requestId: 0 };
+        let whatIfBusy = false;
+        let whatIfPending = null;
 
         // --- Theme helpers (reads variables from chess.com/theme/mytheme.css) ---
         function themeCssUrl(varName) {
@@ -763,6 +771,7 @@
 
         // --- 3. DROP VALIDATION ---
         function onDrop(source, target) {
+            const beforeFen = gameEngine.fen();
             // See if the move is legal in the chess rules engine
             let move = gameEngine.move({
                 from: source,
@@ -778,12 +787,14 @@
             }
 
             // Move succeeded: Clean up selection states completely
+            isUserAnalyzing = true;
             selectedSquare = null;
             removeGreySquares();
             clearUserAnnotations();
             clearBoardMoveTag();
             updateCheckGlow();
             playSanSound(move.san, move.color === 'w' ? 'white' : 'black');
+            handleUserMove(move, beforeFen);
         }
 
         // NEW: Fires automatically when an illegal drag finishes snapping back to its home square
@@ -819,6 +830,7 @@
 
                 // Case 2: Tapping a legal target dot to make a move via clicking
                 if (selectedSquare) {
+                    const beforeFen = gameEngine.fen();
                     let move = gameEngine.move({
                         from: selectedSquare,
                         to: square,
@@ -826,13 +838,15 @@
                     });
 
                     if (move !== null) {
+                        isUserAnalyzing = true;
                         selectedSquare = null;
                         removeGreySquares();
-                        board.position(gameEngine.fen()); 
+                        board.position(gameEngine.fen(), false); 
                         clearUserAnnotations();
                         clearBoardMoveTag();
                         updateCheckGlow();
                         playSanSound(move.san, move.color === 'w' ? 'white' : 'black');
+                        handleUserMove(move, beforeFen);
                         return;
                     }
                 }
@@ -1278,6 +1292,147 @@
             rightPanel.style.height = `${Math.min(h, window.innerHeight - 32)}px`;
         }
 
+        function updateEvalBarFromWhiteEval(ev) {
+            let whitePercent = 50;
+            let label = "0.0";
+            if (ev && ev.mate !== null && ev.mate !== undefined) {
+                const m = Number(ev.mate);
+                whitePercent = m > 0 ? 95 : 5;
+                label = (m < 0 ? "-" : "") + "M" + Math.abs(m);
+            } else {
+                const evalVal = ev && ev.cp !== null && ev.cp !== undefined ? Number(ev.cp) / 100 : 0;
+                whitePercent = Math.max(5, Math.min(95, 50 + evalVal * 10));
+                label = `${evalVal > 0 ? "+" : ""}${evalVal.toFixed(1)}`;
+            }
+            document.getElementById("evalBarWhite").style.height = `${whitePercent}%`;
+            document.getElementById("evalBarBlack").style.height = `${100 - whitePercent}%`;
+            document.getElementById("evalBarLabel").innerText = label;
+        }
+
+        function formatVariationLine(baseFen, moves) {
+            try {
+                const temp = new Chess(baseFen);
+                const parts = [];
+                let prevWasWhite = false;
+                for (const item of moves) {
+                    const turn = temp.turn();
+                    const fullmove = parseInt(temp.fen().split(" ")[5], 10) || 1;
+                    const made = temp.move({ from: item.from, to: item.to, promotion: item.promotion });
+                    if (!made) break;
+                    if (turn === "w") {
+                        parts.push(`${fullmove}. ${made.san}`);
+                        prevWasWhite = true;
+                    } else {
+                        if (!prevWasWhite) parts.push(`${fullmove}... ${made.san}`);
+                        else parts.push(made.san);
+                        prevWasWhite = false;
+                    }
+                }
+                return parts.join(" ");
+            } catch (e) {
+                return "";
+            }
+        }
+
+        function updateVariationBar() {
+            const bar = document.getElementById("variationBar");
+            const movesEl = document.getElementById("variationMoves");
+            if (!bar || !movesEl) return;
+            if (!whatIf.active) {
+                bar.classList.add("hidden");
+                return;
+            }
+            bar.classList.remove("hidden");
+            movesEl.innerText = formatVariationLine(whatIf.baseFen, whatIf.moves);
+            movesEl.title = movesEl.innerText;
+        }
+
+        function clearWhatIf() {
+            whatIf = { active: false, baseIndex: -1, baseFen: "", moves: [], requestId: 0 };
+            whatIfPending = null;
+            updateVariationBar();
+        }
+
+        function exitVariation() {
+            const base = whatIf.active ? whatIf.baseIndex : currentMoveIndex;
+            clearWhatIf();
+            goToMove(base);
+        }
+
+        function applyWhatIfAnalysis(result) {
+            updateEvalBarFromWhiteEval(result.white_eval);
+            if (result.best_move) drawArrow(result.best_move);
+            else $('.best-move-arrow').remove();
+            document.getElementById("engineLineText").innerText = result.suggested_line || "";
+        }
+
+        async function analyzeWhatIf() {
+            if (!whatIf.active) return;
+            if (whatIfBusy) {
+                whatIfPending = gameEngine.fen();
+                return;
+            }
+            whatIfBusy = true;
+            try {
+                while (whatIf.active) {
+                    const targetFen = whatIfPending || gameEngine.fen();
+                    whatIfPending = null;
+                    const requestId = whatIf.requestId;
+                    const settings = getCurrentEngineSettings();
+                    document.getElementById("engineLineText").innerText = "Analyzing variation...";
+                    const result = await ChessReview.analyzePosition(targetFen, {
+                        depth: settings.depth,
+                        multipv: settings.multipv,
+                        time_limit: settings.time_limit
+                    });
+                    if (!whatIf.active || requestId !== whatIf.requestId) {
+                        if (!whatIfPending) break;
+                        continue;
+                    }
+                    if (gameEngine.fen() !== targetFen && !whatIfPending) {
+                        whatIfPending = gameEngine.fen();
+                        continue;
+                    }
+                    applyWhatIfAnalysis(result);
+                    if (!whatIfPending) break;
+                }
+            } catch (e) {
+                if (whatIf.active) document.getElementById("engineLineText").innerText = "Could not analyze variation";
+            } finally {
+                whatIfBusy = false;
+                if (whatIf.active && whatIfPending) {
+                    analyzeWhatIf();
+                }
+            }
+        }
+
+        function handleUserMove(move, beforeFen) {
+            if (!whatIf.active) {
+                whatIf = {
+                    active: true,
+                    baseIndex: currentMoveIndex,
+                    baseFen: beforeFen,
+                    moves: [],
+                    requestId: 0
+                };
+                $('.ply-btn').removeClass('active');
+            }
+            whatIf.moves.push({
+                from: move.from,
+                to: move.to,
+                promotion: move.promotion,
+                san: move.san,
+                color: move.color
+            });
+            whatIf.requestId++;
+            isUserAnalyzing = true;
+            const changed = getChangedSquares(beforeFen, gameEngine.fen());
+            $('#myBoard .square-55d63').removeClass(HIGHLIGHT_CLASSES);
+            changed.forEach((sq) => $('#myBoard .square-' + sq).addClass('highlight-square'));
+            updateVariationBar();
+            analyzeWhatIf();
+        }
+
         function clearBoardMoveTag() {
             $('#myBoard .board-move-tag').remove();
         }
@@ -1455,6 +1610,7 @@
         function newGame() {
             stopAutoPlay();
             resetAnalysisUI();
+            clearWhatIf();
             currentMoveIndex = -1;
             moveData = [];
             clearBoardMoveTag();
@@ -1625,7 +1781,7 @@
             }
 
             renderGraph();
-            goToMove(currentMoveIndex); // Re-apply the current dot highlight
+            goToMove(currentMoveIndex, true); // Re-apply the current dot highlight
         }
 
         function renderGraph() {
@@ -1880,8 +2036,9 @@
         function userGoToLast() { stopAutoPlay(); goToLast(); }
 
 
-        function goToMove(index) {
+        function goToMove(index, preserveVariation = false) {
             if (index < 0 || index >= moveData.length || !board) return;
+            if (!preserveVariation) clearWhatIf();
             
             // Clean up drawing canvases and user test-variations
             clearUserAnnotations();
