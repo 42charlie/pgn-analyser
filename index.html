@@ -423,7 +423,7 @@
 
         .home-top-row {
             display: grid;
-            grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
             gap: 1rem;
             align-items: stretch;
         }
@@ -434,7 +434,7 @@
             min-width: 0;
             display: flex;
             flex-direction: column;
-            background: #111827;
+            background: linear-gradient(135deg, rgba(2, 44, 34, 0.22), #111827 45%, #111827);
             border: 1px solid #1f2937;
             border-radius: 0.75rem;
             padding: 1.25rem;
@@ -444,23 +444,21 @@
             display: flex;
             align-items: flex-start;
             justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 11px;
+            gap: 12px;
+            margin-bottom: 14px;
         }
         .chesscom-head-text { min-width: 0; }
         .chesscom-title {
-            display: flex;
-            align-items: center;
-            gap: 7px;
             margin: 0;
-            font-size: 0.9rem;
+            font-size: 0.875rem;
             font-weight: 700;
+            line-height: 1.25rem;
             color: #f3f4f6;
         }
-        .chesscom-title-icon { width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0; }
         .chesscom-subtitle {
-            margin: 3px 0 0;
-            font-size: 10.5px;
+            margin: 4px 0 0;
+            font-size: 11px;
+            line-height: 1.2rem;
             color: #6b7280;
             white-space: nowrap;
             overflow: hidden;
@@ -470,14 +468,14 @@
             position: relative;
             display: inline-flex;
             align-items: center;
-            gap: 5px;
-            max-width: 145px;
-            padding: 4px 7px 4px 5px;
+            gap: 6px;
+            max-width: 150px;
+            padding: 4px 8px 4px 5px;
             border-radius: 8px;
-            border: 1px solid #374151;
-            background: rgba(31, 41, 55, 0.55);
-            color: #e5e7eb;
-            font-size: 10.5px;
+            border: 1px solid #1f2937;
+            background: rgba(31, 41, 55, 0.45);
+            color: #d1d5db;
+            font-size: 11px;
             font-weight: 600;
             cursor: pointer;
             flex-shrink: 0;
@@ -485,7 +483,7 @@
         }
         .chesscom-profile-btn:hover {
             background: #1f2937;
-            border-color: #4b5563;
+            border-color: #374151;
             color: #fff;
         }
         .chesscom-profile-icon {
@@ -497,8 +495,8 @@
             justify-content: center;
             flex-shrink: 0;
             color: #34d399;
-            background: rgba(16, 185, 129, 0.12);
-            border: 1px solid rgba(16, 185, 129, 0.22);
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
         }
         .chesscom-profile-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .chesscom-profile-btn::after {
@@ -524,13 +522,13 @@
         .chesscom-profile-btn:hover::after,
         .chesscom-profile-btn:focus-visible::after { opacity: 1; transform: translateY(0); }
         .chesscom-desc {
-            margin: 0 0 9px;
-            font-size: 11px;
-            line-height: 1.5;
+            margin: 0 0 11px;
+            font-size: 12px;
+            line-height: 1.55;
             color: #9ca3af;
         }
         .chesscom-form-wrap { text-align: left; }
-        .chesscom-form { display: flex; gap: 7px; }
+        .chesscom-form { display: flex; gap: 8px; }
         .chesscom-input {
             flex: 1;
             min-width: 0;
@@ -538,8 +536,8 @@
             border: 1px solid #374151;
             border-radius: 8px;
             color: #f3f4f6;
-            font-size: 11.5px;
-            padding: 8px 9px;
+            font-size: 12px;
+            padding: 9px 10px;
             outline: none;
         }
         .chesscom-input::placeholder { color: #6b7280; }
@@ -549,8 +547,8 @@
             border: 1px solid rgba(16, 185, 129, 0.5);
             color: #fff;
             border-radius: 8px;
-            padding: 8px 10px;
-            font-size: 11.5px;
+            padding: 9px 12px;
+            font-size: 12px;
             font-weight: 600;
             cursor: pointer;
             white-space: nowrap;
@@ -563,7 +561,7 @@
             border: 1px solid #374151;
             color: #d1d5db;
             border-radius: 8px;
-            padding: 7px 10px;
+            padding: 8px 11px;
             font-size: 11px;
             font-weight: 600;
             cursor: pointer;
@@ -572,33 +570,33 @@
         .chesscom-btn-secondary:hover { background: #374151; border-color: #4b5563; }
         .chesscom-link-btn {
             display: block;
-            margin: 8px auto 0;
+            margin: 9px auto 0;
             padding: 2px 4px;
             background: none;
             border: none;
             color: #9ca3af;
-            font-size: 10.5px;
+            font-size: 11px;
             cursor: pointer;
             text-decoration: underline;
             text-underline-offset: 2px;
         }
         .chesscom-link-btn:hover { color: #f3f4f6; }
         .chesscom-error {
-            margin: 9px 0 0;
-            padding: 7px 9px;
+            margin: 10px 0 0;
+            padding: 8px 10px;
             border-radius: 8px;
             background: rgba(239, 68, 68, 0.1);
             border: 1px solid rgba(239, 68, 68, 0.3);
             color: #f87171;
-            font-size: 10.5px;
+            font-size: 11px;
             line-height: 1.45;
         }
         .chesscom-loading {
             display: flex;
             align-items: center;
-            gap: 8px;
-            padding: 14px 2px;
-            font-size: 11px;
+            gap: 9px;
+            padding: 18px 2px;
+            font-size: 11.5px;
             color: #9ca3af;
         }
         .chesscom-spinner {
@@ -611,29 +609,36 @@
             flex-shrink: 0;
         }
         @keyframes chesscom-spin { to { transform: rotate(360deg); } }
-        .chesscom-list { display: flex; flex-direction: column; gap: 7px; }
+        .chesscom-list {
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #1f2937;
+            border-radius: 10px;
+            overflow: hidden;
+            background: rgba(3, 7, 18, 0.22);
+        }
         .chesscom-game {
             width: 100%;
             display: block;
             text-align: left;
-            background: #0b1220;
-            border: 1px solid #1f2937;
-            border-radius: 10px;
-            padding: 9px 10px 8px;
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            padding: 10px 12px 9px;
             color: #e5e7eb;
             cursor: pointer;
-            transition: background 0.15s, border-color 0.15s, transform 0.1s;
+            transition: background 0.15s;
         }
-        .chesscom-game:hover { background: #151f30; border-color: rgba(16, 185, 129, 0.45); }
-        .chesscom-game:active { transform: translateY(1px); }
-        .chesscom-game-body { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-        .chesscom-players { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
-        .chesscom-player-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        .chesscom-game + .chesscom-game { border-top: 1px solid #1f2937; }
+        .chesscom-game:hover { background: rgba(31, 41, 55, 0.42); }
+        .chesscom-game-body { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .chesscom-players { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+        .chesscom-player-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
         .chesscom-player-color { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.18); }
         .chesscom-player-color.white { background: #f3f4f6; }
         .chesscom-player-color.black { background: #111827; border-color: #4b5563; }
-        .chesscom-name { font-size: 11.5px; font-weight: 600; color: #f3f4f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .chesscom-rating { font-size: 10px; color: #6b7280; flex-shrink: 0; }
+        .chesscom-name { font-size: 12px; font-weight: 600; color: #f3f4f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .chesscom-rating { font-size: 10.5px; color: #6b7280; flex-shrink: 0; }
         .chesscom-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
         .chesscom-result {
             font-size: 10.5px;
@@ -661,17 +666,15 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
+            gap: 10px;
             margin-top: 7px;
-            padding-top: 6px;
-            border-top: 1px solid rgba(31, 41, 55, 0.8);
         }
-        .chesscom-meta { font-size: 9.5px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .chesscom-action { font-size: 10px; font-weight: 700; color: #10b981; white-space: nowrap; flex-shrink: 0; }
+        .chesscom-meta { font-size: 10px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .chesscom-action { font-size: 10.5px; font-weight: 700; color: #10b981; white-space: nowrap; flex-shrink: 0; }
         .chesscom-game:hover .chesscom-action { color: #6ee7b7; }
-        .chesscom-empty { padding: 14px 10px; text-align: center; font-size: 11px; color: #9ca3af; background: #0b1220; border: 1px solid #1f2937; border-radius: 10px; }
-        .chesscom-retry { width: 100%; margin-top: 8px; }
-        @media (max-width: 900px) {
+        .chesscom-empty { padding: 16px 12px; text-align: center; font-size: 11.5px; color: #9ca3af; }
+        .chesscom-retry { width: 100%; margin-top: 9px; }
+        @media (max-width: 960px) {
             .home-top-row { grid-template-columns: 1fr; }
         }
         @media (max-width: 1099px) {
@@ -786,10 +789,7 @@
         <section id="chesscomPanel" class="chesscom-panel">
             <div class="chesscom-head">
                 <div class="chesscom-head-text">
-                    <h2 class="chesscom-title">
-                        <img src="/assets/favicon-32x32.png" alt="" class="chesscom-title-icon">
-                        Chess.com games
-                    </h2>
+                    <h2 class="chesscom-title">Chess.com games</h2>
                     <p id="chesscomSubtitle" class="chesscom-subtitle">Load your last 3 games</p>
                 </div>
                 <button type="button" id="chesscomProfileBtn" class="chesscom-profile-btn hidden" data-tip="Change Chess.com username" aria-label="Change Chess.com username">
