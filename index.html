@@ -442,10 +442,10 @@
         }
         .chesscom-head {
             display: flex;
-            align-items: flex-start;
+            align-items: center;
             justify-content: space-between;
             gap: 12px;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
         }
         .chesscom-head-text { min-width: 0; }
         .chesscom-title {
@@ -454,15 +454,6 @@
             font-weight: 700;
             line-height: 1.25rem;
             color: #f3f4f6;
-        }
-        .chesscom-subtitle {
-            margin: 4px 0 0;
-            font-size: 11px;
-            line-height: 1.2rem;
-            color: #6b7280;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
         }
         .chesscom-profile-btn {
             position: relative;
@@ -522,12 +513,38 @@
         .chesscom-profile-btn:hover::after,
         .chesscom-profile-btn:focus-visible::after { opacity: 1; transform: translateY(0); }
         .chesscom-desc {
-            margin: 0 0 11px;
+            margin: 0 0 10px;
             font-size: 12px;
             line-height: 1.55;
             color: #9ca3af;
         }
         .chesscom-form-wrap { text-align: left; }
+        .chesscom-platform-toggle {
+            display: inline-flex;
+            gap: 3px;
+            padding: 3px;
+            margin-bottom: 9px;
+            border-radius: 9px;
+            border: 1px solid #1f2937;
+            background: rgba(3, 7, 18, 0.35);
+        }
+        .chesscom-platform-btn {
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: #9ca3af;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+        .chesscom-platform-btn:hover { color: #e5e7eb; }
+        .chesscom-platform-btn.active {
+            background: rgba(16, 185, 129, 0.14);
+            border-color: rgba(16, 185, 129, 0.35);
+            color: #34d399;
+        }
         .chesscom-form { display: flex; gap: 8px; }
         .chesscom-input {
             flex: 1;
@@ -624,7 +641,7 @@
             background: transparent;
             border: 0;
             border-radius: 0;
-            padding: 10px 12px 9px;
+            padding: 8px 11px;
             color: #e5e7eb;
             cursor: pointer;
             transition: background 0.15s;
@@ -632,45 +649,34 @@
         .chesscom-game + .chesscom-game { border-top: 1px solid #1f2937; }
         .chesscom-game:hover { background: rgba(31, 41, 55, 0.42); }
         .chesscom-game-body { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-        .chesscom-players { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+        .chesscom-players { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
         .chesscom-player-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
-        .chesscom-player-color { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.18); }
+        .chesscom-player-color { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.18); }
         .chesscom-player-color.white { background: #f3f4f6; }
         .chesscom-player-color.black { background: #111827; border-color: #4b5563; }
-        .chesscom-name { font-size: 12px; font-weight: 600; color: #f3f4f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .chesscom-rating { font-size: 10.5px; color: #6b7280; flex-shrink: 0; }
-        .chesscom-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
-        .chesscom-result {
-            font-size: 10.5px;
-            font-weight: 700;
-            color: #f3f4f6;
-            background: #1f2937;
-            border: 1px solid #374151;
-            border-radius: 5px;
-            padding: 1px 5px;
-            font-variant-numeric: tabular-nums;
-        }
+        .chesscom-name { font-size: 11.5px; font-weight: 600; color: #f3f4f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .chesscom-rating { font-size: 10px; color: #6b7280; flex-shrink: 0; }
+        .chesscom-side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; min-width: 0; }
+        .chesscom-meta-line { display: flex; align-items: center; justify-content: flex-end; gap: 5px; min-width: 0; max-width: 170px; }
+        .chesscom-game-type { font-size: 10px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .chesscom-outcome {
-            font-size: 9px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            padding: 1px 5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 15px;
+            height: 15px;
+            padding: 0 3px;
+            font-size: 8.5px;
+            font-weight: 800;
+            line-height: 1;
             border-radius: 4px;
             border: 1px solid transparent;
+            flex-shrink: 0;
         }
         .chesscom-outcome.win { color: #6ee7b7; background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.3); }
         .chesscom-outcome.loss { color: #fca5a5; background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.28); }
         .chesscom-outcome.draw { color: #9ca3af; background: rgba(156, 163, 175, 0.12); border-color: rgba(156, 163, 175, 0.25); }
-        .chesscom-footer {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            margin-top: 7px;
-        }
-        .chesscom-meta { font-size: 10px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .chesscom-action { font-size: 10.5px; font-weight: 700; color: #10b981; white-space: nowrap; flex-shrink: 0; }
+        .chesscom-action { font-size: 10px; font-weight: 700; color: #10b981; white-space: nowrap; flex-shrink: 0; }
         .chesscom-game:hover .chesscom-action { color: #6ee7b7; }
         .chesscom-empty { padding: 16px 12px; text-align: center; font-size: 11.5px; color: #9ca3af; }
         .chesscom-retry { width: 100%; margin-top: 9px; }
@@ -789,8 +795,7 @@
         <section id="chesscomPanel" class="chesscom-panel">
             <div class="chesscom-head">
                 <div class="chesscom-head-text">
-                    <h2 class="chesscom-title">Chess.com games</h2>
-                    <p id="chesscomSubtitle" class="chesscom-subtitle">Load your last 3 games</p>
+                    <h2 class="chesscom-title">Latest games</h2>
                 </div>
                 <button type="button" id="chesscomProfileBtn" class="chesscom-profile-btn hidden" data-tip="Change Chess.com username" aria-label="Change Chess.com username">
                     <span class="chesscom-profile-icon" aria-hidden="true">
@@ -801,10 +806,16 @@
             </div>
 
             <div id="chesscomRegister" class="chesscom-form-wrap">
-                <p class="chesscom-desc">Enter your Chess.com username to see your last 3 games and analyse one instantly.</p>
-                <form id="chesscomUsernameForm" class="chesscom-form">
-                    <input id="chesscomUsernameInput" type="text" maxlength="30" autocomplete="off" spellcheck="false" placeholder="Chess.com username" class="chesscom-input">
-                    <button type="submit" id="chesscomUsernameSubmit" class="chesscom-btn-accent">Load games</button>
+                <p class="chesscom-desc">Choose a platform and enter your username to see your latest 3 games.</p>
+                <form id="chesscomUsernameForm" class="chesscom-form-wrap">
+                    <div class="chesscom-platform-toggle" role="group" aria-label="Choose chess platform">
+                        <button type="button" class="chesscom-platform-btn active" data-platform-form="register" data-platform="chesscom">Chess.com</button>
+                        <button type="button" class="chesscom-platform-btn" data-platform-form="register" data-platform="lichess">Lichess</button>
+                    </div>
+                    <div class="chesscom-form">
+                        <input id="chesscomUsernameInput" type="text" maxlength="30" autocomplete="off" spellcheck="false" placeholder="Chess.com username" class="chesscom-input">
+                        <button type="submit" id="chesscomUsernameSubmit" class="chesscom-btn-accent">Load games</button>
+                    </div>
                 </form>
                 <p id="chesscomRegisterError" class="chesscom-error hidden"></p>
             </div>
@@ -821,10 +832,16 @@
             </div>
 
             <div id="chesscomEdit" class="chesscom-form-wrap hidden">
-                <p class="chesscom-desc">Change the Chess.com username saved in this browser.</p>
-                <form id="chesscomProfileForm" class="chesscom-form">
-                    <input id="chesscomProfileInput" type="text" maxlength="30" autocomplete="off" spellcheck="false" placeholder="Chess.com username" class="chesscom-input">
-                    <button type="submit" id="chesscomProfileSave" class="chesscom-btn-accent">Save</button>
+                <p class="chesscom-desc">Change the username saved in this browser.</p>
+                <form id="chesscomProfileForm" class="chesscom-form-wrap">
+                    <div class="chesscom-platform-toggle" role="group" aria-label="Choose chess platform">
+                        <button type="button" class="chesscom-platform-btn active" data-platform-form="edit" data-platform="chesscom">Chess.com</button>
+                        <button type="button" class="chesscom-platform-btn" data-platform-form="edit" data-platform="lichess">Lichess</button>
+                    </div>
+                    <div class="chesscom-form">
+                        <input id="chesscomProfileInput" type="text" maxlength="30" autocomplete="off" spellcheck="false" placeholder="Chess.com username" class="chesscom-input">
+                        <button type="submit" id="chesscomProfileSave" class="chesscom-btn-accent">Save</button>
+                    </div>
                 </form>
                 <p id="chesscomProfileError" class="chesscom-error hidden"></p>
                 <button type="button" id="chesscomProfileCancel" class="chesscom-link-btn">Cancel</button>
@@ -3205,56 +3222,94 @@
         }
 
 
-        const CHESSCOM_USERNAME_KEY = "pgnAnalyserChesscomUsername";
+        const GAMES_PROFILE_KEY = "pgnAnalyserGamesProfile";
+        const LEGACY_CHESSCOM_USERNAME_KEY = "pgnAnalyserChesscomUsername";
         const CHESSCOM_API_BASE = "https://api.chess.com/pub/player/";
-        let chesscomProfile = "";
+        const LICHESS_API_BASE = "https://lichess.org/api/games/user/";
+        const PLATFORM_LABELS = { chesscom: "Chess.com", lichess: "Lichess" };
+        let gamesProfile = { platform: "chesscom", username: "" };
         let chesscomRecentGames = [];
+        let registerPlatform = "chesscom";
+        let editPlatform = "chesscom";
 
         function normalizeChesscomUsername(input) {
             let value = String(input || "").trim();
             if (!value) return "";
             const urlMatch = value.match(/chess\.com\/member\/([A-Za-z0-9_-]+)/i);
             if (urlMatch) value = urlMatch[1];
+            const lichessUrlMatch = value.match(/lichess\.org\/@\/([A-Za-z0-9_-]+)/i);
+            if (lichessUrlMatch) value = lichessUrlMatch[1];
             value = value.replace(/^@/, "").trim();
             if (!/^[A-Za-z0-9_-]{2,30}$/.test(value)) return null;
             return value;
         }
 
+        function normalizePlatform(platform) {
+            return platform === "lichess" ? "lichess" : "chesscom";
+        }
+
         function updateChesscomProfileUI() {
             const btn = document.getElementById("chesscomProfileBtn");
             const label = document.getElementById("chesscomProfileLabel");
-            const subtitle = document.getElementById("chesscomSubtitle");
-            if (!btn || !label || !subtitle) return;
-            if (chesscomProfile) {
+            if (!btn || !label) return;
+            if (gamesProfile.username) {
+                const platformLabel = PLATFORM_LABELS[gamesProfile.platform] || "Chess.com";
                 btn.classList.remove("hidden");
-                label.textContent = chesscomProfile;
-                btn.setAttribute("data-tip", "Change Chess.com username");
-                btn.title = `Change Chess.com profile (@${chesscomProfile})`;
-                subtitle.textContent = `Last 3 games for @${chesscomProfile}`;
+                label.textContent = gamesProfile.username;
+                const tip = `Change ${platformLabel} username`;
+                btn.setAttribute("data-tip", tip);
+                btn.setAttribute("aria-label", tip);
+                btn.title = `Change ${platformLabel} profile (@${gamesProfile.username})`;
             } else {
                 btn.classList.add("hidden");
                 label.textContent = "";
-                subtitle.textContent = "Load your last 3 games";
             }
         }
 
-        function loadChesscomProfile() {
+        function loadGamesProfile() {
+            let loaded = null;
             try {
-                const raw = localStorage.getItem(CHESSCOM_USERNAME_KEY);
-                const normalized = normalizeChesscomUsername(raw);
-                chesscomProfile = normalized || "";
+                const raw = localStorage.getItem(GAMES_PROFILE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                        const username = normalizeChesscomUsername(parsed.username);
+                        if (username) {
+                            loaded = { platform: normalizePlatform(parsed.platform), username };
+                        }
+                    }
+                }
+                if (!loaded) {
+                    const legacy = normalizeChesscomUsername(localStorage.getItem(LEGACY_CHESSCOM_USERNAME_KEY));
+                    if (legacy) loaded = { platform: "chesscom", username: legacy };
+                }
             } catch (e) {
-                chesscomProfile = "";
+                loaded = null;
             }
+            gamesProfile = loaded || { platform: "chesscom", username: "" };
             updateChesscomProfileUI();
         }
 
-        function saveChesscomProfile(username) {
-            chesscomProfile = username;
+        function saveGamesProfile(platform, username) {
+            gamesProfile = { platform: normalizePlatform(platform), username };
             try {
-                localStorage.setItem(CHESSCOM_USERNAME_KEY, username);
+                localStorage.setItem(GAMES_PROFILE_KEY, JSON.stringify(gamesProfile));
             } catch (e) {}
             updateChesscomProfileUI();
+        }
+
+        function setPlatformToggle(formName, platform) {
+            const normalized = normalizePlatform(platform);
+            if (formName === "register") registerPlatform = normalized;
+            else editPlatform = normalized;
+            document.querySelectorAll(`.chesscom-platform-btn[data-platform-form="${formName}"]`).forEach((btn) => {
+                const active = btn.dataset.platform === normalized;
+                btn.classList.toggle("active", active);
+                btn.setAttribute("aria-pressed", active ? "true" : "false");
+            });
+            const inputId = formName === "register" ? "chesscomUsernameInput" : "chesscomProfileInput";
+            const input = document.getElementById(inputId);
+            if (input) input.placeholder = normalized === "lichess" ? "Lichess username" : "Chess.com username";
         }
 
         function showChesscomState(state) {
@@ -3340,6 +3395,75 @@
             return unique;
         }
 
+        function normalizeLichessGame(game) {
+            const headers = parseChesscomPgnHeaders(game.pgn || "");
+            const whitePlayer = (game.players && game.players.white) || {};
+            const blackPlayer = (game.players && game.players.black) || {};
+            const whiteName = (whitePlayer.user && whitePlayer.user.name) || headers.White || "White";
+            const blackName = (blackPlayer.user && blackPlayer.user.name) || headers.Black || "Black";
+            const clock = game.clock || {};
+            let timeControl = headers.TimeControl || "";
+            if (!timeControl && clock.initial) {
+                timeControl = `${clock.initial}+${clock.increment || 0}`;
+            }
+            const endTime = game.lastMoveAt
+                ? Math.floor(Number(game.lastMoveAt) / 1000)
+                : (game.createdAt ? Math.floor(Number(game.createdAt) / 1000) : 0);
+            const result = headers.Result || (game.winner === "white" ? "1-0" : game.winner === "black" ? "0-1" : "1/2-1/2");
+            return {
+                pgn: game.pgn,
+                white: { username: whiteName, rating: whitePlayer.rating || headers.WhiteElo || "" },
+                black: { username: blackName, rating: blackPlayer.rating || headers.BlackElo || "" },
+                time_control: timeControl,
+                time_class: game.speed || game.perf || "",
+                end_time: endTime,
+                rules: "chess",
+                result,
+                url: game.id ? `https://lichess.org/${game.id}` : ""
+            };
+        }
+
+        async function fetchLichessRecentGames(username) {
+            const url = `${LICHESS_API_BASE}${encodeURIComponent(username)}?max=20&finished=true&pgnInJson=true&clocks=true`;
+            let res;
+            try {
+                res = await fetch(url, { headers: { Accept: "application/x-ndjson" } });
+            } catch (e) {
+                throw new Error("Could not reach Lichess. Check your connection and try again.");
+            }
+            if (res.status === 404) throw new Error("Lichess user not found.");
+            if (res.status === 429) throw new Error("Lichess rate limit reached. Try again in a moment.");
+            if (!res.ok) throw new Error("Could not load games from Lichess.");
+            let text;
+            try {
+                text = await res.text();
+            } catch (e) {
+                throw new Error("Could not read Lichess response.");
+            }
+            const games = [];
+            for (const rawLine of text.split(/\r?\n/)) {
+                const line = rawLine.trim();
+                if (!line) continue;
+                let game;
+                try {
+                    game = JSON.parse(line);
+                } catch (e) {
+                    continue;
+                }
+                if (!game || typeof game.pgn !== "string" || !game.pgn.trim()) continue;
+                const variant = game.variant ? String(game.variant).toLowerCase() : "";
+                if (variant && variant !== "standard") continue;
+                games.push(normalizeLichessGame(game));
+                if (games.length >= 3) break;
+            }
+            return games;
+        }
+
+        async function fetchRecentGames(platform, username) {
+            if (platform === "lichess") return fetchLichessRecentGames(username);
+            return fetchChesscomRecentGames(username);
+        }
+
         function formatChesscomTimeControl(tc) {
             if (!tc) return "";
             const parts = String(tc).split("+");
@@ -3349,16 +3473,26 @@
             return parts.length > 1 ? `${minutes}+${parts[1]}` : minutes;
         }
 
-        function formatChesscomDate(endTime) {
+        function formatRelativeTime(endTime) {
             const seconds = Number(endTime);
             if (!Number.isFinite(seconds) || seconds <= 0) return "";
+            const now = Math.floor(Date.now() / 1000);
+            const diff = Math.max(0, now - seconds);
+            if (diff < 60) return "just now";
+            if (diff < 3600) {
+                const mins = Math.floor(diff / 60);
+                return `${mins} min ago`;
+            }
+            if (diff < 86400) {
+                const hours = Math.floor(diff / 3600);
+                return `${hours} hr ago`;
+            }
+            if (diff < 7 * 86400) {
+                const days = Math.floor(diff / 86400);
+                return `${days} day${days === 1 ? "" : "s"} ago`;
+            }
             const date = new Date(seconds * 1000);
             if (Number.isNaN(date.getTime())) return "";
-            const now = new Date();
-            if (date.toDateString() === now.toDateString()) return "Today";
-            const yesterday = new Date(now);
-            yesterday.setDate(now.getDate() - 1);
-            if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
             return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
         }
 
@@ -3377,9 +3511,13 @@
             const isWhite = String(whiteName || "").toLowerCase() === user;
             const isBlack = String(blackName || "").toLowerCase() === user;
             if (!isWhite && !isBlack) return null;
-            if (result === "1/2-1/2") return { label: "Draw", className: "draw" };
-            if (result === "1-0") return isWhite ? { label: "Win", className: "win" } : { label: "Loss", className: "loss" };
-            if (result === "0-1") return isBlack ? { label: "Win", className: "win" } : { label: "Loss", className: "loss" };
+            if (result === "1/2-1/2") return { label: "D", full: "Draw", className: "draw" };
+            if (result === "1-0") return isWhite
+                ? { label: "W", full: "Win", className: "win" }
+                : { label: "L", full: "Loss", className: "loss" };
+            if (result === "0-1") return isBlack
+                ? { label: "W", full: "Win", className: "win" }
+                : { label: "L", full: "Loss", className: "loss" };
             return null;
         }
 
@@ -3391,18 +3529,19 @@
             const blackName = black.username || headers.Black || "Black";
             const whiteElo = white.rating || headers.WhiteElo || "";
             const blackElo = black.rating || headers.BlackElo || "";
-            const result = headers.Result || "*";
+            const result = headers.Result || game.result || "*";
             const timeControl = formatChesscomTimeControl(headers.TimeControl || game.time_control || "");
-            const timeClass = game.time_class ? String(game.time_class).charAt(0).toUpperCase() + String(game.time_class).slice(1) : "";
-            const date = formatChesscomDate(game.end_time);
-            const metaParts = [timeControl, timeClass, date].filter(Boolean);
+            const rawClass = game.time_class || "";
+            const timeClass = rawClass ? String(rawClass).charAt(0).toUpperCase() + String(rawClass).slice(1) : "";
+            const gameType = [timeControl, timeClass].filter(Boolean).join(" ");
+            const relativeTime = formatRelativeTime(game.end_time);
+            const meta = [gameType, relativeTime].filter(Boolean).join(" · ");
             return {
                 whiteName,
                 blackName,
                 whiteElo,
                 blackElo,
-                result,
-                meta: metaParts.join(" · "),
+                meta,
                 outcome: computeChesscomOutcome(result, whiteName, blackName, username)
             };
         }
@@ -3423,7 +3562,7 @@
                 return;
             }
             games.forEach((game) => {
-                const preview = buildChesscomRecentPreview(game, chesscomProfile);
+                const preview = buildChesscomRecentPreview(game, gamesProfile.username);
                 const button = document.createElement("button");
                 button.type = "button";
                 button.className = "chesscom-game";
@@ -3445,20 +3584,20 @@
                 players.appendChild(blackRow);
 
                 const side = makeChesscomEl("div", "chesscom-side");
-                side.appendChild(makeChesscomEl("span", "chesscom-result", preview.result));
+                const metaLine = makeChesscomEl("div", "chesscom-meta-line");
                 if (preview.outcome) {
-                    side.appendChild(makeChesscomEl("span", `chesscom-outcome ${preview.outcome.className}`, preview.outcome.label));
+                    const badge = makeChesscomEl("span", `chesscom-outcome ${preview.outcome.className}`, preview.outcome.label);
+                    badge.title = preview.outcome.full;
+                    badge.setAttribute("aria-label", preview.outcome.full);
+                    metaLine.appendChild(badge);
                 }
+                metaLine.appendChild(makeChesscomEl("span", "chesscom-game-type", preview.meta));
+                side.appendChild(metaLine);
+                side.appendChild(makeChesscomEl("span", "chesscom-action", "Analyze →"));
 
                 body.appendChild(players);
                 body.appendChild(side);
-
-                const footer = makeChesscomEl("div", "chesscom-footer");
-                footer.appendChild(makeChesscomEl("span", "chesscom-meta", preview.meta));
-                footer.appendChild(makeChesscomEl("span", "chesscom-action", "Analyze →"));
-
                 button.appendChild(body);
-                button.appendChild(footer);
                 button.addEventListener("click", () => startAnalysisFromChesscom(game.pgn));
                 list.appendChild(button);
             });
@@ -3481,20 +3620,21 @@
             submitGame();
         }
 
-        async function loadChesscomRecentGames(username, notice) {
+        async function loadRecentGames(platform, username, notice) {
+            const platformLabel = PLATFORM_LABELS[normalizePlatform(platform)] || "Chess.com";
             const loadingText = document.getElementById("chesscomLoadingText");
-            if (loadingText) loadingText.textContent = `Loading last 3 games for @${username}…`;
+            if (loadingText) loadingText.textContent = `Loading latest games for @${username} on ${platformLabel}…`;
             setChesscomError("chesscomRegisterError", "");
             setChesscomRecentError("");
             showChesscomState("loading");
             try {
-                const games = await fetchChesscomRecentGames(username);
+                const games = await fetchRecentGames(platform, username);
                 chesscomRecentGames = games;
                 renderChesscomRecentGames(games);
                 showChesscomState("recent");
                 updateChesscomProfileUI();
                 if (!games.length) {
-                    setChesscomRecentError(`No standard games found for @${username}.`);
+                    setChesscomRecentError(`No standard games found for @${username} on ${platformLabel}.`);
                 } else if (notice) {
                     setChesscomRecentError(notice);
                 }
@@ -3508,8 +3648,10 @@
         }
 
         function openChesscomProfileEditor() {
+            editPlatform = gamesProfile.platform;
+            setPlatformToggle("edit", editPlatform);
             const input = document.getElementById("chesscomProfileInput");
-            if (input) input.value = chesscomProfile || "";
+            if (input) input.value = gamesProfile.username || "";
             setChesscomError("chesscomProfileError", "");
             showChesscomState("edit");
             if (input) {
@@ -3519,13 +3661,13 @@
         }
 
         function restoreChesscomView() {
-            if (chesscomProfile) {
+            if (gamesProfile.username) {
                 if (chesscomRecentGames.length) {
                     renderChesscomRecentGames(chesscomRecentGames);
                     showChesscomState("recent");
                     setChesscomRecentError("");
                 } else {
-                    loadChesscomRecentGames(chesscomProfile);
+                    loadRecentGames(gamesProfile.platform, gamesProfile.username);
                 }
             } else {
                 updateChesscomProfileUI();
@@ -3538,13 +3680,13 @@
             const input = document.getElementById("chesscomUsernameInput");
             const username = normalizeChesscomUsername(input && input.value);
             if (!username) {
-                setChesscomError("chesscomRegisterError", "Enter a valid Chess.com username.");
+                setChesscomError("chesscomRegisterError", `Enter a valid ${PLATFORM_LABELS[registerPlatform]} username.`);
                 return;
             }
             setChesscomError("chesscomRegisterError", "");
-            saveChesscomProfile(username);
+            saveGamesProfile(registerPlatform, username);
             if (input) input.value = "";
-            await loadChesscomRecentGames(username);
+            await loadRecentGames(registerPlatform, username);
         }
 
         async function handleChesscomProfileSubmit(event) {
@@ -3552,16 +3694,23 @@
             const input = document.getElementById("chesscomProfileInput");
             const username = normalizeChesscomUsername(input && input.value);
             if (!username) {
-                setChesscomError("chesscomProfileError", "Enter a valid Chess.com username.");
+                setChesscomError("chesscomProfileError", `Enter a valid ${PLATFORM_LABELS[editPlatform]} username.`);
                 return;
             }
             setChesscomError("chesscomProfileError", "");
-            saveChesscomProfile(username);
-            await loadChesscomRecentGames(username);
+            saveGamesProfile(editPlatform, username);
+            await loadRecentGames(editPlatform, username);
         }
 
         function initChesscomPanel() {
-            loadChesscomProfile();
+            loadGamesProfile();
+            document.querySelectorAll(".chesscom-platform-btn").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    setPlatformToggle(btn.dataset.platformForm, btn.dataset.platform);
+                });
+            });
+            setPlatformToggle("register", gamesProfile.username ? gamesProfile.platform : "chesscom");
+            setPlatformToggle("edit", gamesProfile.platform);
             const registerForm = document.getElementById("chesscomUsernameForm");
             if (registerForm) registerForm.addEventListener("submit", handleChesscomUsernameSubmit);
             const profileForm = document.getElementById("chesscomProfileForm");
@@ -3572,10 +3721,10 @@
             if (cancelBtn) cancelBtn.addEventListener("click", restoreChesscomView);
             const retryBtn = document.getElementById("chesscomRetryBtn");
             if (retryBtn) retryBtn.addEventListener("click", () => {
-                if (chesscomProfile) loadChesscomRecentGames(chesscomProfile);
+                if (gamesProfile.username) loadRecentGames(gamesProfile.platform, gamesProfile.username);
             });
-            if (chesscomProfile) {
-                loadChesscomRecentGames(chesscomProfile);
+            if (gamesProfile.username) {
+                loadRecentGames(gamesProfile.platform, gamesProfile.username);
             } else {
                 updateChesscomProfileUI();
                 showChesscomState("register");
