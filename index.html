@@ -1198,6 +1198,10 @@
                     <span class="share-option-badge">PGN</span>
                     <span><span class="block text-sm font-semibold text-gray-100">Copy PGN</span><span class="block text-[11px] text-gray-500">Copy the game notation</span></span>
                 </button>
+                <button type="button" onclick="copyFlattenedGameFromShare()" class="share-option">
+                    <span class="share-option-badge">LLM</span>
+                    <span><span class="block text-sm font-semibold text-gray-100">Copy LLM context</span><span class="block text-[11px] text-gray-500">Moves with FEN, clock time, and critical evals</span></span>
+                </button>
                 <button type="button" onclick="copyReviewLink()" class="share-option">
                     <span class="share-option-badge">LINK</span>
                     <span><span class="block text-sm font-semibold text-gray-100">Share the review</span><span class="block text-[11px] text-gray-500">Copy a link that re-analyzes this game</span></span>
@@ -1348,6 +1352,7 @@
         let engineInfo = { name: "Stockfish 19 Lite WASM", available: true };
         let activeProfile = "balanced";
         let playerMeta = { white: { name: "White", rating: null }, black: { name: "Black", rating: null } };
+        let currentAnalysisSummary = null;
         let hasClockData = false;
         let currentPgnText = "";
         let modalLastFocus = null;
@@ -1467,6 +1472,10 @@
         function handlePreferenceChange(key) {
             if (key === "bestMoveArrows" && !preferences.bestMoveArrows) {
                 $(".best-move-arrow").remove();
+            } else if (key === "bestMoveArrows" && preferences.bestMoveArrows) {
+                if (currentMoveIndex >= 0 && moveData[currentMoveIndex]) {
+                    updateBestMoveArrow(moveData[currentMoveIndex]);
+                }
             } else if (key === "lastMoveHighlights") {
                 if (!preferences.lastMoveHighlights) {
                     $("#myBoard .square-55d63").removeClass(HIGHLIGHT_CLASSES);
@@ -1488,7 +1497,7 @@
                 const evalContainer = document.getElementById("evalBarContainer");
                 if (evalContainer) evalContainer.classList.toggle("eval-flipped", preferences.boardOrientation === "black");
                 if (currentMoveIndex >= 0 && moveData[currentMoveIndex]) {
-                    drawArrow(moveData[currentMoveIndex].best_move);
+                    updateBestMoveArrow(moveData[currentMoveIndex]);
                     renderBoardMoveTag(moveData[currentMoveIndex]);
                     renderPlayerBars(currentMoveIndex);
                 }
@@ -2046,6 +2055,132 @@
             copyTextToClipboard(pgn, "PGN copied");
         }
 
+        function parsePgnHeadersForContext(pgn) {
+            const out = {};
+            const re = /^\[([A-Za-z0-9_]+)\s+"([^"]*)"\]\s*$/gm;
+            let m;
+            while ((m = re.exec(pgn || "")) !== null) {
+                out[m[1]] = m[2].replace(/\\"/g, '"');
+            }
+            return out;
+        }
+
+        function formatFlattenedClock(seconds) {
+            if (seconds === null || seconds === undefined) return "";
+            const total = Number(seconds);
+            if (!Number.isFinite(total)) return "";
+            const s = Math.max(0, Math.round(total));
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const sec = s % 60;
+            if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+            return `${m}:${String(sec).padStart(2, "0")}`;
+        }
+
+        function formatFlattenedEval(move) {
+            const raw = move && move.eval;
+            if (typeof raw === "string") {
+                const trimmed = raw.trim();
+                const mateMatch = trimmed.match(/^(-?)M(\d+)$/i);
+                if (mateMatch) {
+                    const n = mateMatch[2];
+                    return mateMatch[1] ? `White gets mated in ${n}` : `Mate in ${n}`;
+                }
+            }
+            const num = Number(raw);
+            if (!Number.isFinite(num)) return "?";
+            return `${num >= 0 ? "+" : ""}${num.toFixed(2)}`;
+        }
+
+        function flattenedEvalCp(move) {
+            const cp = Number(move && move.eval_after_cp);
+            if (Number.isFinite(cp)) return cp;
+            const raw = move && move.eval;
+            if (typeof raw === "string") {
+                const mateMatch = raw.trim().match(/^(-?)M(\d+)$/i);
+                if (mateMatch) {
+                    const val = 10000 - parseInt(mateMatch[2], 10);
+                    return mateMatch[1] ? -val : val;
+                }
+            }
+            const num = Number(raw);
+            return Number.isFinite(num) ? num * 100 : NaN;
+        }
+
+        function buildFlattenedGameText() {
+            if (!moveData || !moveData.length) return "";
+            const pgn = currentPgnText || document.getElementById("pgnInput").value.trim();
+            const headers = parsePgnHeadersForContext(pgn);
+            const summary = currentAnalysisSummary || {};
+            const white = summary.white_player || headers.White || "?";
+            const black = summary.black_player || headers.Black || "?";
+            const whiteElo = summary.white_rating || headers.WhiteElo;
+            const blackElo = summary.black_rating || headers.BlackElo;
+            const whiteLabel = whiteElo ? `${white} (${whiteElo})` : white;
+            const blackLabel = blackElo ? `${black} (${blackElo})` : black;
+            const initialFen = (headers.SetUp === "1" && headers.FEN) ? headers.FEN : START_FEN;
+            const lines = [];
+
+            lines.push("CHESS GAME");
+            lines.push(`White: ${whiteLabel} | Black: ${blackLabel}`);
+            lines.push(`Result: ${summary.result || headers.Result || "?"}`);
+            lines.push(`Date: ${headers.Date || "?"}`);
+            if (headers.Event) lines.push(`Event: ${headers.Event}`);
+            if (headers.TimeControl) lines.push(`TimeControl: ${headers.TimeControl}`);
+            if (summary.opening) {
+                lines.push(`Opening: ${summary.opening}${summary.opening_eco ? ` (${summary.opening_eco})` : ""}`);
+            }
+            lines.push("");
+            lines.push("INITIAL POSITION");
+            lines.push(`FEN: ${initialFen}`);
+            lines.push("");
+
+            const threshold = 150;
+            let previousEval = null;
+            moveData.forEach((move, index) => {
+                const moveNumber = Math.floor(index / 2) + 1;
+                const isWhite = move.turn === "white" || move.turn === "w";
+                const color = isWhite ? "White" : "Black";
+                const parts = [
+                    `${moveNumber}. ${color} ${move.san}`,
+                    `FEN:${move.fen}`
+                ];
+                const timeTaken = Number(move.time_taken);
+                if (move.time_taken !== null && move.time_taken !== undefined && Number.isFinite(timeTaken)) {
+                    parts.push(`Time:${formatTime(timeTaken)}`);
+                }
+                const clock = formatFlattenedClock(isWhite ? move.white_clock : move.black_clock);
+                if (clock) parts.push(`Clock:${clock}`);
+
+                const evalCp = flattenedEvalCp(move);
+                const isCritical = previousEval === null ||
+                    !Number.isFinite(evalCp) ||
+                    !Number.isFinite(previousEval) ||
+                    Math.abs(evalCp - previousEval) >= threshold;
+                if (isCritical) {
+                    parts.push(`E:${formatFlattenedEval(move)}`);
+                    const pv = move.suggested_line_after || (moveData[index + 1] && moveData[index + 1].suggested_line) || move.suggested_line;
+                    if (pv) parts.push(`PV:${pv}`);
+                }
+                if (Number.isFinite(evalCp)) previousEval = evalCp;
+                lines.push(parts.join(" | "));
+            });
+
+            lines.push("");
+            lines.push("FINAL POSITION");
+            lines.push(`FEN: ${moveData[moveData.length - 1].fen}`);
+            return lines.join("\n");
+        }
+
+        function copyFlattenedGameFromShare() {
+            closeShareModal();
+            if (!moveData || !moveData.length) {
+                showToast("No analyzed game to copy");
+                return;
+            }
+            copyTextToClipboard(buildFlattenedGameText(), "LLM context copied");
+        }
+
         function encodePgnParam(pgn) {
             const bytes = new TextEncoder().encode(pgn);
             let bin = "";
@@ -2112,7 +2247,7 @@
                 }
                 updateCheckGlow();
                 if (currentMoveIndex >= 0) {
-                    drawArrow(moveData[currentMoveIndex].best_move);
+                    updateBestMoveArrow(moveData[currentMoveIndex]);
                     renderBoardMoveTag(moveData[currentMoveIndex]);
                     renderPlayerBars(currentMoveIndex);
                 }
@@ -2723,6 +2858,7 @@
             clearWhatIf();
             currentMoveIndex = -1;
             moveData = [];
+            currentAnalysisSummary = null;
             clearBoardMoveTag();
             document.getElementById("dashboard").classList.add("hidden");
             document.body.classList.remove("dashboard-active");
@@ -2839,7 +2975,30 @@
 
 
 
-        function drawArrow(bestMoveUci) {
+        const BEST_MOVE_ARROW_OPACITY = {
+            Excellent: 0.2,
+            Good: 0.3,
+            Inaccuracy: 0.56,
+            Mistake: 0.72,
+            Miss: 0.82,
+            "Missed Win": 0.82,
+            Blunder: 0.86
+        };
+
+        function shouldShowBestMoveArrow(classification) {
+            if (!classification) return false;
+            return !["Brilliant", "Great", "Best", "Book"].includes(classification);
+        }
+
+        function updateBestMoveArrow(move) {
+            if (!move || !shouldShowBestMoveArrow(move.classification)) {
+                $('.best-move-arrow').remove();
+                return;
+            }
+            drawArrow(move.best_move, move.classification);
+        }
+
+        function drawArrow(bestMoveUci, classification) {
             $('.best-move-arrow').remove(); 
             if (!preferences.bestMoveArrows) return;
             if (!bestMoveUci || bestMoveUci.length < 4) return;
@@ -2865,18 +3024,34 @@
             const y1 = rank1 * sqSize + sqSize/2;
             const x2 = file2 * sqSize + sqSize/2;
             const y2 = rank2 * sqSize + sqSize/2;
+            const opacity = classification && BEST_MOVE_ARROW_OPACITY[classification] !== undefined
+                ? BEST_MOVE_ARROW_OPACITY[classification]
+                : 0.4;
+            const strokeWidth = sqSize / 4.5;
+            const headLength = sqSize * 0.42;
+            const headHalfWidth = sqSize * 0.26;
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const dist = Math.hypot(dx, dy) || 1;
+            const ux = dx / dist;
+            const uy = dy / dist;
+            const px = -uy;
+            const py = ux;
+            const baseX = x2 - ux * headLength;
+            const baseY = y2 - uy * headLength;
+            const lineEndX = baseX - ux * strokeWidth * 0.35;
+            const lineEndY = baseY - uy * strokeWidth * 0.35;
+            const leftX = baseX + px * headHalfWidth;
+            const leftY = baseY + py * headHalfWidth;
+            const rightX = baseX - px * headHalfWidth;
+            const rightY = baseY - py * headHalfWidth;
 
             const svg = `
-            <svg class="best-move-arrow" style="opacity:0.4; position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:5;">
-                <defs>
-                    <marker id="arrowhead" markerWidth="3.5" markerHeight="3.5" refX="2" refY="1.75" orient="auto">
-                        <polygon points="0 0, 3.5 1.75, 0 3.5" fill="rgba(34, 197, 94, 1)" />
-                    </marker>
-                </defs>
-                <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" 
-                      stroke="rgba(34, 197, 94, 1)" stroke-width="${sqSize/6}" 
-                      stroke-linecap="round"
-                      marker-end="url(#arrowhead)" />
+            <svg class="best-move-arrow" style="opacity:${opacity}; position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:5;">
+                <line x1="${x1}" y1="${y1}" x2="${lineEndX}" y2="${lineEndY}"
+                      stroke="#34d399" stroke-width="${strokeWidth}"
+                      stroke-linecap="square" />
+                <polygon points="${x2},${y2} ${leftX},${leftY} ${rightX},${rightY}" fill="#34d399" />
             </svg>`;
             
             $('#myBoard .board-b72b1').append(svg);
@@ -3068,6 +3243,7 @@
         function renderAnalysis(data) {
             moveData = data.moves;
             const summary = data.summary || {};
+            currentAnalysisSummary = summary;
             playerMeta = {
                 white: {
                     name: summary.white_player || "White",
@@ -3185,11 +3361,7 @@
             renderBoardMoveTag(move);
             renderPlayerBars(index);
 
-            $('.best-move-arrow').remove(); 
-            const triggerClasses = ["Inaccuracy", "Mistake", "Blunder", "Miss", "Missed Win", "Great"];
-            if (triggerClasses.includes(move.classification)) {
-                drawArrow(move.best_move);
-            }
+            updateBestMoveArrow(move);
             //set suggested line by the engine
             document.getElementById('engineLineText').innerText = move.suggested_line;
 
@@ -3268,7 +3440,7 @@
                 board.resize();
                 adjustEvalBarHeight();
                 if (currentMoveIndex >= 0) {
-                    drawArrow(moveData[currentMoveIndex].best_move);
+                    updateBestMoveArrow(moveData[currentMoveIndex]);
                     renderBoardMoveTag(moveData[currentMoveIndex]);
                     renderPlayerBars(currentMoveIndex);
                 }
@@ -3555,7 +3727,7 @@
                 adjustEvalBarHeight();
                 if (currentMoveIndex >= 0 && moveData[currentMoveIndex]) {
                     applyLastMoveHighlights(moveData[currentMoveIndex]);
-                    drawArrow(moveData[currentMoveIndex].best_move);
+                    updateBestMoveArrow(moveData[currentMoveIndex]);
                     renderBoardMoveTag(moveData[currentMoveIndex]);
                     renderPlayerBars(currentMoveIndex);
                 }
@@ -3734,7 +3906,7 @@
         async function fetchChesscomJson(url) {
             let res;
             try {
-                res = await fetch(url, { headers: { Accept: "application/json" } });
+                res = await fetch(url, { cache: "no-store", headers: { Accept: "application/json" } });
             } catch (e) {
                 throw new Error("Could not reach Chess.com. Check your connection and try again.");
             }
@@ -3815,7 +3987,7 @@
             const url = `${LICHESS_API_BASE}${encodeURIComponent(username)}?max=20&finished=true&pgnInJson=true&clocks=true`;
             let res;
             try {
-                res = await fetch(url, { headers: { Accept: "application/x-ndjson" } });
+                res = await fetch(url, { cache: "no-store", headers: { Accept: "application/x-ndjson" } });
             } catch (e) {
                 throw new Error("Could not reach Lichess. Check your connection and try again.");
             }
@@ -3865,7 +4037,17 @@
             const seconds = Number(endTime);
             if (!Number.isFinite(seconds) || seconds <= 0) return "";
             const now = Math.floor(Date.now() / 1000);
-            const diff = Math.max(0, now - seconds);
+            const diff = now - seconds;
+            if (diff < 0) {
+                const date = new Date(seconds * 1000);
+                if (Number.isNaN(date.getTime())) return "";
+                const today = new Date();
+                const sameDay = date.getFullYear() === today.getFullYear() &&
+                    date.getMonth() === today.getMonth() &&
+                    date.getDate() === today.getDate();
+                if (sameDay) return date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+                return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+            }
             if (diff < 60) return "just now";
             if (diff < 3600) {
                 const mins = Math.floor(diff / 60);

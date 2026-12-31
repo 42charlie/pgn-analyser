@@ -1079,6 +1079,7 @@
                     best_move: bestMove || "",
                     best_move_san: bestMoveSan,
                     suggested_line: before.suggested_line || "",
+                    suggested_line_after: after.suggested_line || "",
                     eval: formatEval(after.white_eval),
                     eval_before: formatEval(evalBefore),
                     eval_before_cp: whiteEvalCp(evalBefore),
