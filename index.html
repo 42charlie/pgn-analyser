@@ -98,7 +98,8 @@
         /* Chess.com classification colors (from moves_svg_icons.html) */
         .badge-Brilliant { background-color: rgba(38, 194, 163, 0.16); color: #26c2a3; border: 1px solid rgba(38, 194, 163, 0.45); }
         .badge-Great { background-color: rgba(116, 155, 191, 0.16); color: #9cc0e4; border: 1px solid rgba(116, 155, 191, 0.45); }
-        .badge-Book { background-color: rgba(213, 164, 125, 0.16); color: #d5a47d; border: 1px solid rgba(213, 164, 125, 0.45); }
+        .badge.badge-Book { background-color: rgba(213, 164, 125, 0.24); color: #f1d7bd; border: 1px solid rgba(213, 164, 125, 0.6); font-size: 12px; }
+        .badge.badge-Book img { width: 15px; height: 15px; }
         .badge-Best { background-color: rgba(129, 182, 76, 0.16); color: #9fd36a; border: 1px solid rgba(129, 182, 76, 0.45); }
         .badge-Excellent { background-color: rgba(129, 182, 76, 0.12); color: #81b64c; border: 1px solid rgba(129, 182, 76, 0.35); }
         .badge-Good { background-color: rgba(149, 183, 118, 0.14); color: #95b776; border: 1px solid rgba(149, 183, 118, 0.4); }
@@ -203,14 +204,15 @@
             grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
             align-items: center;
             gap: 8px;
-            min-height: 26px;
+            min-height: 28px;
             padding: 0 2px;
-            font-size: 12px;
-            color: #d1d5db;
+            font-size: 13px;
+            color: #e5e7eb;
             white-space: nowrap;
             overflow: hidden;
         }
-        .player-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: #e5e7eb; text-align: left; }
+        .player-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 13px; color: #f8fafc; text-align: left; }
+        .player-bar-rating { font-size: 12px; font-weight: 500; color: #cbd5e1; }
         .player-bar-captured { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; overflow: hidden; }
         .captured-group { display: inline-flex; align-items: center; }
         .player-bar-clock-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
@@ -219,7 +221,53 @@
         .player-material-adv { font-size: 11px; font-weight: 700; color: #e5e7eb; }
         .captured-icon { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.92; }
         .captured-icon.pawn.overlap { margin-left: -7px; }
-        .eval-column { padding-top: 32px; }
+        .eval-column { width: 32px; min-width: 32px; padding-top: 32px; }
+        .eval-bar-pill {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 26px;
+            max-width: 44px;
+            padding: 2px 4px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(3, 7, 18, 0.88);
+            color: #f8fafc;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.15;
+            text-align: center;
+            white-space: nowrap;
+            pointer-events: none;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+        }
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+        .move-panel-title {
+            font-size: 13.5px;
+            font-weight: 500;
+            line-height: 1.3;
+            color: #cbd5e1;
+            text-align: left;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
         .site-header { background-color: #101828; }
         .header-icon-btn {
             position: relative;
@@ -257,21 +305,31 @@
             box-shadow: 0 4px 12px rgba(0,0,0,0.35);
         }
         .header-icon-btn:hover::after { opacity: 1; transform: translateY(0); }
-        .profile-btn {
-            background: #1f2937;
+        .profile-segmented {
+            display: inline-flex;
+            align-items: stretch;
             border: 1px solid #374151;
-            color: #9ca3af;
             border-radius: 8px;
-            padding: 6px 12px;
-            font-size: 12px;
-            transition: all 0.15s;
+            overflow: hidden;
+            background: #111827;
+        }
+        .profile-btn {
+            background: transparent;
+            border: 0;
+            color: #cbd5e1;
+            border-radius: 0;
+            padding: 6px 13px;
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 1.25;
+            transition: background 0.15s, color 0.15s;
             cursor: pointer;
         }
-        .profile-btn:hover { color: #e5e7eb; border-color: #4b5563; background: #273244; }
+        .profile-btn + .profile-btn { border-left: 1px solid #374151; }
+        .profile-btn:hover { color: #fff; background: #1f2937; }
         .profile-btn.active {
-            background: rgba(16, 185, 129, 0.15);
-            border-color: rgba(16, 185, 129, 0.6);
-            color: #34d399;
+            background: rgba(16, 185, 129, 0.2);
+            color: #6ee7b7;
             font-weight: 600;
         }
         .settings-input {
@@ -421,15 +479,130 @@
         body.hide-accuracy #accuracyStrip { display: none; }
         body.hide-coordinates #myBoard .notation-322f9 { display: none; }
 
-        .home-top-row {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-            gap: 1rem;
-            align-items: stretch;
+        body:not(.dashboard-active) { background-color: #020617; }
+        #headerSection,
+        .chesscom-panel {
+            border-color: transparent !important;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
         }
-        .home-top-row.hidden,
+        .home-page {
+            width: 100%;
+            max-width: 1280px;
+            margin-inline: auto;
+            padding-inline: 24px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .home-page.hidden { display: none !important; }
+        @media (min-width: 768px) {
+            .home-page { padding-inline: 32px; }
+        }
+        .pgn-grid {
+            display: grid;
+            grid-template-columns: 3fr 2fr;
+            gap: 24px;
+            align-items: start;
+        }
+        .pgn-input-col {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .pgn-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #cbd5e1;
+        }
+        .pgn-textarea {
+            width: 100%;
+            max-width: 900px;
+            min-height: 118px;
+            padding: 12px;
+            background: #1f2937;
+            color: #f3f4f6;
+            font-size: 14px;
+            line-height: 1.5;
+            border: 1px solid #374151;
+            border-radius: 0.5rem;
+            outline: none;
+            resize: vertical;
+        }
+        .pgn-textarea:focus { box-shadow: 0 0 0 1px #10b981; }
+        .pgn-helper {
+            margin: 0;
+            font-size: 12px;
+            color: #9ca3af;
+            line-height: 1.4;
+        }
+        .pgn-action-rail {
+            min-width: 0;
+            align-self: stretch;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 10px;
+        }
+        .pgn-profile-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+        }
+        .pgn-rail-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: #cbd5e1;
+        }
+        .pgn-action-rail .profile-segmented {
+            display: flex;
+            width: 100%;
+        }
+        .pgn-action-rail .profile-btn {
+            flex: 1 1 0;
+            min-width: 0;
+            padding: 8px 12px;
+        }
+        .pgn-analyze-btn {
+            width: 100%;
+            padding: 10px 20px;
+            text-align: center;
+        }
+        .pgn-telemetry {
+            font-size: 12px;
+            color: #9ca3af;
+            line-height: 1.4;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        @media (max-width: 900px) {
+            .pgn-grid { grid-template-columns: 1fr; }
+        }
+        .chesscom-desc { max-width: 65ch; }
+        .chesscom-error { max-width: 68ch; }
+        .about-strip {
+            max-width: 70ch;
+            margin: 8px auto 4px;
+            padding: 4px 12px;
+            text-align: center;
+        }
+        .about-strip.hidden,
+        .chesscom-panel.hidden,
         .chesscom-panel .hidden { display: none !important; }
-        #speechSection { min-width: 0; }
+        .about-strip-copy {
+            display: block;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #9ca3af;
+        }
+        .about-strip-title {
+            font-weight: 600;
+            color: #cbd5e1;
+        }
+        .about-strip-text { color: #9ca3af; }
         .chesscom-panel {
             min-width: 0;
             display: flex;
@@ -442,41 +615,52 @@
         }
         .chesscom-head {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 8px 12px;
             margin-bottom: 12px;
         }
-        .chesscom-head-text { min-width: 0; }
+        .chesscom-head-text { min-width: 0; flex: 1 1 auto; }
         .chesscom-title {
             margin: 0;
             font-size: 0.875rem;
             font-weight: 700;
             line-height: 1.25rem;
             color: #f3f4f6;
+            white-space: nowrap;
         }
         .chesscom-profile-btn {
             position: relative;
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            max-width: 150px;
-            padding: 4px 8px 4px 5px;
+            max-width: min(220px, 62vw);
+            padding: 5px 9px 5px 6px;
             border-radius: 8px;
-            border: 1px solid #1f2937;
-            background: rgba(31, 41, 55, 0.45);
-            color: #d1d5db;
-            font-size: 11px;
+            border: 1px solid #374151;
+            background: #1f2937;
+            color: #e5e7eb;
+            font-size: 12px;
             font-weight: 600;
             cursor: pointer;
             flex-shrink: 0;
+            margin-left: auto;
             transition: background 0.15s, border-color 0.15s, color 0.15s;
         }
         .chesscom-profile-btn:hover {
-            background: #1f2937;
-            border-color: #374151;
+            background: #273244;
+            border-color: #10b981;
             color: #fff;
         }
+        .chesscom-profile-edit-icon {
+            width: 13px;
+            height: 13px;
+            flex-shrink: 0;
+            color: #9ca3af;
+            transition: color 0.15s;
+        }
+        .chesscom-profile-btn:hover .chesscom-profile-edit-icon { color: #6ee7b7; }
         .chesscom-profile-icon {
             width: 18px;
             height: 18px;
@@ -485,7 +669,11 @@
             flex-shrink: 0;
             object-fit: contain;
         }
+        .chesscom-profile-platform { color: #9ca3af; font-weight: 500; flex-shrink: 0; }
         .chesscom-profile-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        @media (max-width: 480px) {
+            .chesscom-profile-platform { display: none; }
+        }
         .chesscom-profile-btn::after {
             content: attr(data-tip);
             position: absolute;
@@ -643,7 +831,13 @@
             transition: background 0.15s;
         }
         .chesscom-game + .chesscom-game { border-top: 1px solid #1f2937; }
-        .chesscom-game:hover { background: rgba(31, 41, 55, 0.42); }
+        .chesscom-game:hover,
+        .chesscom-game:focus-visible {
+            background: rgba(31, 41, 55, 0.72);
+            box-shadow: inset 3px 0 0 #10b981;
+        }
+        .chesscom-game:focus-visible { outline: 2px solid #10b981; outline-offset: -2px; }
+        .chesscom-game:active { background: rgba(31, 41, 55, 0.9); }
         .chesscom-game-body { display: flex; align-items: center; justify-content: space-between; gap: 9px; min-width: 0; }
         .chesscom-players { min-width: 0; flex: 1 1 0; display: flex; flex-direction: column; gap: 3px; }
         .chesscom-player-row { display: flex; align-items: center; gap: 7px; min-width: 0; height: 17px; }
@@ -673,13 +867,11 @@
         .chesscom-outcome.win { color: #6ee7b7; background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.3); }
         .chesscom-outcome.loss { color: #fca5a5; background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.28); }
         .chesscom-outcome.draw { color: #9ca3af; background: rgba(156, 163, 175, 0.12); border-color: rgba(156, 163, 175, 0.25); }
-        .chesscom-action { font-size: 10px; font-weight: 700; color: #10b981; white-space: nowrap; flex-shrink: 0; }
-        .chesscom-game:hover .chesscom-action { color: #6ee7b7; }
+        .chesscom-action { font-size: 10px; font-weight: 600; color: #9ca3af; white-space: nowrap; flex-shrink: 0; transition: color 0.15s; }
+        .chesscom-game:hover .chesscom-action,
+        .chesscom-game:focus-visible .chesscom-action { color: #6ee7b7; }
         .chesscom-empty { padding: 16px 12px; text-align: center; font-size: 11.5px; color: #9ca3af; }
         .chesscom-retry { width: 100%; margin-top: 9px; }
-        @media (max-width: 960px) {
-            .home-top-row { grid-template-columns: 1fr; }
-        }
         @media (max-width: 380px) {
             .chesscom-game { padding: 8px 9px; }
             .chesscom-game-body { gap: 7px; }
@@ -713,7 +905,6 @@
             .ply-btn > div { gap: 4px !important; }
             #moveList { font-size: 12px; }
             .site-header img { height: 32px; }
-            #speechSection { padding: 1rem; }
             #moveList { padding-bottom: 4.5rem; }
             .move-controls {
                 position: fixed;
@@ -770,44 +961,22 @@
 
     <div id="mainContent" class="max-w-7xl mx-auto space-y-4 p-3 md:p-4">
         
-        <div id="homeTopRow" class="home-top-row">
-        <section id="speechSection" class="rounded-xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/25 via-gray-900 to-gray-900 p-5 shadow-xl">
-            <p class="text-sm md:text-base font-bold text-emerald-400">
-                No ads. No paywalls. No pay-to-win.
-            </p>
-            <div class="mt-3 max-w-prose text-sm leading-6 text-gray-300">
-              <p>I built this for myself at first. Then figured: why keep it to myself?</p>
-              <p>So it's yours now. <span class="text-gray-100 font-medium">Ours.</span> I just wrote the code.</p>
-              <p class="text-gray-200 mt-1 ml-2">- Donate if you can. <a href="https://ko-fi.com/chesscheck" target="_blank" rel="noopener noreferrer"
-                   class="header-icon-btn donate" data-tip="Donate to support ChessCheck" aria-label="Donate to support ChessCheck">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 21.35l-1.45-1.32C5.4 15.36 2 12.27 2 8.5C2 5.41 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.08C13.09 3.81 14.76 3 16.5 3C19.58 3 22 5.41 22 8.5c0 3.77-3.4 6.86-8.55 11.53z"/></svg>
-                </a></p>
-              <p class="text-gray-200 ml-2">- Star it if you want others to find us. <a href="https://github.com/42charlie/pgn-analyser" target="_blank" rel="noopener noreferrer"
-                   class="header-icon-btn" data-tip="Star GitHub repo" aria-label="Star GitHub repo">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.57 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"/></svg>
-                </a></p>
-              <p class="text-gray-200 mb-1 ml-2">- Suggest if you have an idea. <button type="button" onclick="openFeedbackModal()"
-                   class="header-icon-btn" data-tip="Feedback/Report" aria-label="Feedback/Report">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 8h-2.81c-.45-.8-1.07-1.5-1.82-2L17 4.41L15.59 3l-2.17 2.17a6 6 0 0 0-2.83 0L8.41 3L7 4.41L8.62 6c-.75.5-1.36 1.21-1.81 2H4v2h2.09c-.06.33-.09.66-.09 1v1H4v2h2v1c0 .34.03.67.09 1H4v2h2.81A5.99 5.99 0 0 0 15 20.18c.91-.52 1.67-1.28 2.19-2.18H20v-2h-2.09c.06-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.03-.67-.09-1H20zm-4 7a4 4 0 0 1-4 4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4a4 4 0 0 1 4 4zm-2-5v2h-4v-2zm-4 4h4v2h-4z"/></svg>
-                </button></p>
-              <p>However you help — thank you.</p>
-              <p>If you can't, you're still welcome here.</p>
-            </div>
-        </section>
-
+        <div id="homePage" class="home-page">
         <section id="chesscomPanel" class="chesscom-panel">
             <div class="chesscom-head">
                 <div class="chesscom-head-text">
-                    <h2 class="chesscom-title">Latest games</h2>
+                    <h2 class="chesscom-title">Your recent games</h2>
                 </div>
-                <button type="button" id="chesscomProfileBtn" class="chesscom-profile-btn hidden" data-tip="Change Chess.com username" aria-label="Change Chess.com username">
+                <button type="button" id="chesscomProfileBtn" class="chesscom-profile-btn hidden" data-tip="Edit saved username" aria-label="Edit saved username">
                     <img id="chesscomProfileIcon" class="chesscom-profile-icon" src="/assets/platform-chesscom.png" alt="">
+                    <span id="chesscomProfilePlatform" class="chesscom-profile-platform"></span>
                     <span id="chesscomProfileLabel" class="chesscom-profile-label"></span>
+                    <svg class="chesscom-profile-edit-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83l3.75 3.75z"/></svg>
                 </button>
             </div>
 
             <div id="chesscomRegister" class="chesscom-form-wrap">
-                <p class="chesscom-desc">Choose a platform and enter your username to see your latest 3 games.</p>
+                <p class="chesscom-desc">Choose a platform and enter your username to analyse your latest 3 games.</p>
                 <form id="chesscomUsernameForm" class="chesscom-form-wrap">
                     <div class="chesscom-platform-toggle" role="group" aria-label="Choose chess platform">
                         <button type="button" class="chesscom-platform-btn active" data-platform-form="register" data-platform="chesscom">Chess.com</button>
@@ -841,31 +1010,39 @@
                     </div>
                     <div class="chesscom-form">
                         <input id="chesscomProfileInput" type="text" maxlength="30" autocomplete="off" spellcheck="false" placeholder="Chess.com username" class="chesscom-input">
-                        <button type="submit" id="chesscomProfileSave" class="chesscom-btn-accent">Save</button>
+                        <button type="submit" id="chesscomProfileSave" class="chesscom-btn-accent">Fetch games</button>
                     </div>
                 </form>
                 <p id="chesscomProfileError" class="chesscom-error hidden"></p>
                 <button type="button" id="chesscomProfileCancel" class="chesscom-link-btn">Cancel</button>
             </div>
         </section>
-        </div>
 
-        <header id="headerSection" class="bg-gray-900 border border-gray-800 rounded-xl p-5 shadow-xl transition-all duration-300">
-            <div id="inputArea">
-                <textarea id="pgnInput" maxlength="200000" class="w-full h-28 p-3 bg-gray-800 text-sm text-gray-100 rounded-lg border border-gray-700 focus:ring-1 focus:ring-emerald-500 outline-none resize-none" placeholder="Paste game PGN here..."></textarea>
-                <div class="flex flex-wrap items-center gap-3 mt-3">
-                    <button id="submitBtn" onclick="submitGame()" class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold py-2 px-5 rounded-lg transition cursor-pointer">Analyze Game</button>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-xs text-gray-400">Engine profile: </span>
-                        <div id="profileButtons" class="flex items-center gap-1.5">
+        <header id="headerSection" class="bg-gray-900 border border-gray-800 rounded-xl p-5 shadow-xl transition-all duration-300 ">
+            <div class="chesscom-head">
+                <div class="chesscom-head-text">
+                    <h2 class="chesscom-title">Analyse manually</h2>
+                </div>
+            </div>
+            <div id="inputArea" class="pgn-grid">
+                <div class="pgn-input-col">
+                    <textarea id="pgnInput" maxlength="200000" class="pgn-textarea" placeholder="Paste game PGN here..."></textarea>
+                    <p class="pgn-helper">Copy from Chess.com/Lichess → Game → Share → PGN</p>
+                </div>
+                <div class="pgn-action-rail">
+                    <div class="pgn-profile-wrap">
+                        <span class="pgn-rail-label">Engine profile</span>
+                        <div id="profileButtons" class="profile-segmented" role="group" aria-label="Engine profile">
                             <button type="button" class="profile-btn" data-profile="fast" onclick="selectEngineProfile('fast')">Fast</button>
                             <button type="button" class="profile-btn active" data-profile="balanced" onclick="selectEngineProfile('balanced')">Balanced</button>
                             <button type="button" class="profile-btn" data-profile="deep" onclick="selectEngineProfile('deep')">Deep</button>
                         </div>
                     </div>
-                    <span id="engineInfoLabel" class="text-[11px] text-gray-500 ml-auto truncate"></span>
+                    <span id="engineInfoLabel" class="pgn-telemetry"></span>
+                    <button id="submitBtn" onclick="submitGame()" class="pgn-analyze-btn bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition cursor-pointer">Analyze Game</button>
                 </div>
-                <div id="analysisProgressWrap" class="hidden mt-3">
+            </div>
+            <div id="analysisProgressWrap" class="hidden mt-4">
                     <div class="flex justify-between items-center text-xs text-gray-400">
                         <span id="progressLabel">Analyzing...</span>
                         <span id="progressPercent">0%</span>
@@ -878,8 +1055,15 @@
                         <button type="button" id="cancelBtn" onclick="cancelAnalysis()" class="text-xs text-red-300 bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 disabled:opacity-50 rounded-lg px-3 py-1.5 transition cursor-pointer">Cancel</button>
                     </div>
                 </div>
-            </div>
         </header>
+
+        <section id="speechSection" class="about-strip">
+            <div class="about-strip-copy">
+                <span class="about-strip-title">No ads. No paywalls. No pay-to-win.</span>
+                <span class="about-strip-text">Built for myself, now yours — <span class="text-gray-100 font-medium">ours</span>.</span>
+            </div>
+        </section>
+        </div>
 
         <main id="dashboard" class="hidden flex flex-col gap-4 items-start w-full">
             
@@ -888,12 +1072,13 @@
                 <div class="board-column w-full shrink-0 bg-gray-900 border border-gray-800 rounded-xl shadow-lg flex flex-col overflow-hidden">
                     <div class="board-inner p-4 flex gap-3 items-start">
                         
-                        <div class="w-7 shrink-0 eval-column">
-                            <div class="w-full bg-gray-800 rounded overflow-hidden flex flex-col justify-between border border-gray-700 relative" id="evalBarContainer">
+                        <div class="shrink-0 eval-column">
+                            <div class="w-full bg-gray-800 rounded overflow-hidden flex flex-col justify-between border border-gray-700 relative" id="evalBarContainer" role="img" aria-label="Evaluation: 0.0, equal position">
                                 <div id="evalBarBlack" class="w-full bg-gray-950 transition-all duration-300 ease-out" style="height: 50%;"></div>
-                                <div id="evalBarLabel" class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-shadow-sm mix-blend-difference text-white pointer-events-none z-10">0.0</div>
+                                <div id="evalBarLabel" class="eval-bar-pill" aria-hidden="true">0.0</div>
                                 <div id="evalBarWhite" class="w-full bg-white transition-all duration-300 ease-out" style="height: 50%;"></div>
                             </div>
+                            <span id="evalBarSr" class="sr-only" aria-live="polite">Evaluation: 0.0, equal position</span>
                         </div>
 
                         <div class="flex-1 min-w-0 flex flex-col gap-1.5">
@@ -931,10 +1116,7 @@
                     <div class="move-panel flex-1 bg-gray-900 border border-gray-800 rounded-xl shadow-lg flex flex-col min-h-0 overflow-hidden">
                         
                         <div class="px-5 py-2.5 border-b border-gray-800 bg-gray-900 shrink-0">
-                            <div class="flex justify-between items-center gap-2 min-w-0">
-                                <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider truncate flex-1 min-w-0">Analysis Walkthrough</h3>
-                                <span id="openingName" class="text-xs font-bold text-emerald-500/70 uppercase tracking-wider shrink-0 max-w-[65%] truncate text-right"></span>
-                            </div>
+                            <div id="openingName" class="move-panel-title" title=""></div>
                             <div id="accuracyStrip" class="accuracy-strip"></div>
                         </div>
                         
@@ -1193,6 +1375,8 @@
         let whatIf = { active: false, baseIndex: -1, baseFen: "", moves: [], requestId: 0 };
         let whatIfBusy = false;
         let whatIfPending = null;
+        let whatIfAnalysisCache = new Map();
+        let whatIfBook = null;
         const CLASSIFICATIONS = ["Brilliant", "Great", "Best", "Excellent", "Good", "Book", "Inaccuracy", "Mistake", "Miss", "Blunder"];
         const DEFAULT_HIDDEN_CLASSIFICATIONS = ["Good", "Excellent"];
         const CLASSIFICATION_SETTINGS_KEY = "pgnAnalyserHiddenClassifications";
@@ -1979,7 +2163,7 @@
             const meta = playerMeta[color] || { name: color === "white" ? "White" : "Black", rating: null };
             const name = meta.name || (color === "white" ? "White" : "Black");
             const ratingHtml = meta.rating !== null && meta.rating !== undefined
-                ? ` <span class="text-gray-500 font-normal">(${escapeHtml(meta.rating)})</span>`
+                ? ` <span class="player-bar-rating">(${escapeHtml(meta.rating)})</span>`
                 : "";
             const captured = getCapturedPieces(moveIndex)[color] || [];
             const pieceColor = color === "white" ? "b" : "w";
@@ -2027,6 +2211,28 @@
             rightPanel.style.height = `${Math.min(h, window.innerHeight - 32)}px`;
         }
 
+        function setEvalBarLabel(label) {
+            const labelEl = document.getElementById("evalBarLabel");
+            if (labelEl) labelEl.innerText = label;
+            const text = String(label == null ? "" : label).trim();
+            let spoken = text;
+            if (text.includes("M")) {
+                const negative = text.startsWith("-");
+                const num = text.replace(/[^0-9]/g, "");
+                spoken = num ? `Mate in ${num} for ${negative ? "Black" : "White"}` : text;
+            } else {
+                const val = Number(text);
+                if (Number.isFinite(val)) {
+                    if (val === 0) spoken = "0.0, equal position";
+                    else spoken = `${val > 0 ? "plus" : "minus"} ${Math.abs(val).toFixed(1)}, ${val > 0 ? "White" : "Black"} advantage`;
+                }
+            }
+            const container = document.getElementById("evalBarContainer");
+            if (container) container.setAttribute("aria-label", `Evaluation: ${spoken}`);
+            const sr = document.getElementById("evalBarSr");
+            if (sr) sr.textContent = `Evaluation: ${spoken}`;
+        }
+
         function updateEvalBarFromWhiteEval(ev) {
             let whitePercent = 50;
             let label = "0.0";
@@ -2041,7 +2247,7 @@
             }
             document.getElementById("evalBarWhite").style.height = `${whitePercent}%`;
             document.getElementById("evalBarBlack").style.height = `${100 - whitePercent}%`;
-            document.getElementById("evalBarLabel").innerText = label;
+            setEvalBarLabel(label);
         }
 
         function formatVariationLine(baseFen, moves) {
@@ -2085,6 +2291,7 @@
         function clearWhatIf() {
             whatIf = { active: false, baseIndex: -1, baseFen: "", moves: [], requestId: 0 };
             whatIfPending = null;
+            whatIfAnalysisCache.clear();
             updateVariationBar();
         }
 
@@ -2101,6 +2308,127 @@
             document.getElementById("engineLineText").innerText = result.suggested_line || "";
         }
 
+        function getWhatIfAnalysis(fen, settings) {
+            if (whatIfAnalysisCache.has(fen)) return Promise.resolve(whatIfAnalysisCache.get(fen));
+            return ChessReview.analyzePosition(fen, {
+                depth: settings.depth,
+                multipv: settings.multipv,
+                time_limit: settings.time_limit
+            }).then((result) => {
+                whatIfAnalysisCache.set(fen, result);
+                return result;
+            });
+        }
+
+        function isWhatIfBookMove(afterFen, plyNumber) {
+            if (!whatIfBook || plyNumber >= 20) return false;
+            const parts = String(afterFen || "").split(" ");
+            if (parts.length < 4) return false;
+            const key = parts[0] + " " + parts[1] + " " + parts[2] + " -";
+            return !!whatIfBook[key];
+        }
+
+        function classifyWhatIfMove(move, beforeResult, afterResult, moveIndex, settings) {
+            try {
+                const beforeFen = move.beforeFen;
+                const afterFen = move.afterFen;
+                if (!beforeFen || !afterFen || !beforeResult || !afterResult) return null;
+                const beforeChess = new Chess(beforeFen);
+                const legalCount = beforeChess.moves().length;
+                const moveObj = beforeChess.move({ from: move.from, to: move.to, promotion: move.promotion });
+                if (!moveObj) return null;
+                const afterChess = new Chess(afterFen);
+                const moverColor = move.color || (beforeFen.split(" ")[1] === "b" ? "b" : "w");
+                const meta = playerMeta[moverColor === "w" ? "white" : "black"] || {};
+                const ratingNum = Number(meta.rating);
+                const rating = Number.isFinite(ratingNum) && ratingNum > 0 ? ratingNum : 1500;
+
+                let lastMoveObj = null;
+                let lastMoveWasCapture = null;
+                let prev = null;
+                let prevBeforeFen = null;
+                if (moveIndex > 0) {
+                    prev = whatIf.moves[moveIndex - 1];
+                    prevBeforeFen = prev && prev.beforeFen;
+                } else if (whatIf.baseIndex >= 0 && moveData[whatIf.baseIndex]) {
+                    prev = moveData[whatIf.baseIndex];
+                    prevBeforeFen = whatIf.baseIndex === 0 ? START_FEN : moveData[whatIf.baseIndex - 1].fen;
+                }
+                if (prev && prevBeforeFen) {
+                    try {
+                        const prevChess = new Chess(prevBeforeFen);
+                        const prevObj = prev.san
+                            ? prevChess.move(prev.san)
+                            : prevChess.move({ from: prev.from, to: prev.to, promotion: prev.promotion });
+                        if (prevObj) {
+                            lastMoveObj = prevObj;
+                            lastMoveWasCapture = !!(prevObj.captured || (prevObj.flags && (prevObj.flags.includes("c") || prevObj.flags.includes("e"))));
+                        }
+                    } catch (e) {}
+                }
+
+                const moveUci = move.from + move.to + (move.promotion || "");
+                const linesBefore = beforeResult.lines || [];
+                const evalBefore = beforeResult.white_eval;
+                let evalAfter = afterResult.white_eval;
+                for (const ln of linesBefore) {
+                    if (ln.move === moveUci) { evalAfter = ln.white_eval; break; }
+                }
+                const plyNumber = (whatIf.baseIndex >= 0 ? whatIf.baseIndex + 1 : 0) + moveIndex + 1;
+                return ChessReview.classifyMove({
+                    boardBeforeMap: ChessReview.boardMapFromFen(beforeFen),
+                    boardAfterMap: ChessReview.boardMapFromFen(afterFen),
+                    moveObj,
+                    moveUci,
+                    evalBefore,
+                    evalAfter,
+                    linesBefore,
+                    moverColor,
+                    rating,
+                    inBook: isWhatIfBookMove(afterFen, plyNumber),
+                    lastMoveObj,
+                    lastMoveWasCapture,
+                    legalCount,
+                    isCheckmateAfter: afterChess.in_checkmate(),
+                    config: Object.assign({}, ChessReview.DEFAULT_CONFIG, settings)
+                });
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function renderVariationBoardTag(move) {
+            clearBoardMoveTag();
+            if (!move || !move.classification) return;
+            const name = classificationIconName(move.classification);
+            if (!name || !isClassificationVisible(name)) return;
+            const toSq = move.to;
+            if (!toSq) return;
+            const sqEl = $('#myBoard .square-' + toSq);
+            if (!sqEl.length) return;
+            const reason = move.reasons && move.reasons.length ? move.reasons[move.reasons.length - 1] : name;
+            const safeReason = String(reason).replace(/"/g, '&quot;');
+            sqEl.append(`<img class="board-move-tag" src="/assets/moves/${name}.svg" alt="${name}" title="${name}: ${safeReason}">`);
+        }
+
+        function renderVariationMoveOnBoard(move) {
+            if (!move) return;
+            const changed = getChangedSquares(move.beforeFen, move.afterFen);
+            $('#myBoard .square-55d63').removeClass(HIGHLIGHT_CLASSES);
+            const hlClass = classificationIconName(move.classification);
+            const cls = hlClass ? "highlight-square hl-" + hlClass : "highlight-square";
+            changed.forEach((sq) => $('#myBoard .square-' + sq).addClass(cls));
+            renderVariationBoardTag(move);
+        }
+
+        function applyWhatIfMoveClassification(move, cls) {
+            move.classification = cls.classification;
+            move.base_classification = cls.base_classification;
+            move.reasons = cls.reasons || [];
+            move.ep_loss = cls.ep_loss;
+            move.is_best = cls.is_best;
+        }
+
         async function analyzeWhatIf() {
             if (!whatIf.active) return;
             if (whatIfBusy) {
@@ -2115,11 +2443,7 @@
                     const requestId = whatIf.requestId;
                     const settings = getCurrentEngineSettings();
                     document.getElementById("engineLineText").innerText = "Analyzing variation...";
-                    const result = await ChessReview.analyzePosition(targetFen, {
-                        depth: settings.depth,
-                        multipv: settings.multipv,
-                        time_limit: settings.time_limit
-                    });
+                    const result = await getWhatIfAnalysis(targetFen, settings);
                     if (!whatIf.active || requestId !== whatIf.requestId) {
                         if (!whatIfPending) break;
                         continue;
@@ -2129,6 +2453,48 @@
                         continue;
                     }
                     applyWhatIfAnalysis(result);
+
+                    if (!whatIfBook && ChessReview.loadOpeningBook) {
+                        try { whatIfBook = await ChessReview.loadOpeningBook(); } catch (e) { whatIfBook = {}; }
+                    }
+
+                    const lastIndex = whatIf.moves.length - 1;
+                    const lastMove = lastIndex >= 0 ? whatIf.moves[lastIndex] : null;
+                    if (lastMove && !lastMove.classification && lastMove.beforeFen) {
+                        const beforeResult = await getWhatIfAnalysis(lastMove.beforeFen, settings);
+                        if (!whatIf.active || requestId !== whatIf.requestId) {
+                            if (!whatIfPending) break;
+                            continue;
+                        }
+                        const afterResult = lastMove.afterFen === targetFen
+                            ? result
+                            : (whatIfAnalysisCache.get(lastMove.afterFen) || result);
+                        const cls = classifyWhatIfMove(lastMove, beforeResult, afterResult, lastIndex, settings);
+                        if (cls) {
+                            applyWhatIfMoveClassification(lastMove, cls);
+                            if (lastIndex === whatIf.moves.length - 1 && gameEngine.fen() === lastMove.afterFen) {
+                                renderVariationMoveOnBoard(lastMove);
+                            }
+                        }
+                    }
+
+                    for (let i = 0; i < whatIf.moves.length; i++) {
+                        const m = whatIf.moves[i];
+                        if (m.classification || !m.beforeFen || !m.afterFen) continue;
+                        if (!whatIfAnalysisCache.has(m.beforeFen) || !whatIfAnalysisCache.has(m.afterFen)) continue;
+                        const cls = classifyWhatIfMove(
+                            m,
+                            whatIfAnalysisCache.get(m.beforeFen),
+                            whatIfAnalysisCache.get(m.afterFen),
+                            i,
+                            settings
+                        );
+                        if (!cls) continue;
+                        applyWhatIfMoveClassification(m, cls);
+                        if (i === lastIndex && gameEngine.fen() === m.afterFen) {
+                            renderVariationMoveOnBoard(m);
+                        }
+                    }
                     if (!whatIfPending) break;
                 }
             } catch (e) {
@@ -2150,18 +2516,22 @@
                     moves: [],
                     requestId: 0
                 };
+                whatIfAnalysisCache.clear();
                 $('.ply-btn').removeClass('active');
             }
+            const afterFen = gameEngine.fen();
             whatIf.moves.push({
                 from: move.from,
                 to: move.to,
                 promotion: move.promotion,
                 san: move.san,
-                color: move.color
+                color: move.color,
+                beforeFen: beforeFen,
+                afterFen: afterFen
             });
             whatIf.requestId++;
             isUserAnalyzing = true;
-            const changed = getChangedSquares(beforeFen, gameEngine.fen());
+            const changed = getChangedSquares(beforeFen, afterFen);
             $('#myBoard .square-55d63').removeClass(HIGHLIGHT_CLASSES);
             changed.forEach((sq) => $('#myBoard .square-' + sq).addClass('highlight-square'));
             updateVariationBar();
@@ -2227,7 +2597,7 @@
             if (!label) return;
             const s = getCurrentEngineSettings();
             const name = engineInfo.name || "Stockfish";
-            label.innerText = `${name} • depth ${s.depth} • MultiPV ${s.multipv}`;
+            label.innerText = `${name} · depth ${s.depth} · MultiPV ${s.multipv}`;
         }
 
         async function initEngineSettings() {
@@ -2359,8 +2729,10 @@
             document.getElementById("headerSection").classList.remove("hidden");
             const speech = document.getElementById("speechSection");
             if (speech) speech.classList.remove("hidden");
-            const homeTopRow = document.getElementById("homeTopRow");
-            if (homeTopRow) homeTopRow.classList.remove("hidden");
+            const gamesPanel = document.getElementById("chesscomPanel");
+            if (gamesPanel) gamesPanel.classList.remove("hidden");
+            const homePage = document.getElementById("homePage");
+            if (homePage) homePage.classList.remove("hidden");
             if (location.hash) history.replaceState(null, "", location.pathname + location.search);
             window.scrollTo(0, 0);
         }
@@ -2716,8 +3088,10 @@
             document.getElementById("headerSection").classList.add("hidden");
             const speechSection = document.getElementById("speechSection");
             if (speechSection) speechSection.classList.add("hidden");
-            const homeTopRow = document.getElementById("homeTopRow");
-            if (homeTopRow) homeTopRow.classList.add("hidden");
+            const gamesPanel = document.getElementById("chesscomPanel");
+            if (gamesPanel) gamesPanel.classList.add("hidden");
+            const homePage = document.getElementById("homePage");
+            if (homePage) homePage.classList.add("hidden");
             document.body.classList.add("dashboard-active");
             document.getElementById("dashboard").classList.remove("hidden");
             
@@ -2730,7 +3104,12 @@
 
                 renderMoveList();
 
-                document.getElementById("openingName").innerText = data.summary.opening || "Standard Game";
+                const openingEl = document.getElementById("openingName");
+                if (openingEl) {
+                    const openingName = data.summary.opening || "Standard Game";
+                    openingEl.innerText = openingName;
+                    openingEl.title = openingName;
+                }
                 renderAccuracyStrip(data);
 
                 renderGraph();
@@ -2836,12 +3215,12 @@
 
             if (isNaN(evalVal)) { 
                 whitePercent = move.eval.includes("-") ? 0 : 100;
-                document.getElementById("evalBarLabel").innerText = move.eval;
+                setEvalBarLabel(move.eval);
             } else {
                 whitePercent = 50 + (evalVal * 10);
                 whitePercent = Math.max(5, Math.min(95, whitePercent)); 
                 const sign = evalVal > 0 ? '+' : '';
-                document.getElementById("evalBarLabel").innerText = `${sign}${evalVal.toFixed(1)}`;
+                setEvalBarLabel(`${sign}${evalVal.toFixed(1)}`);
             }
 
             document.getElementById("evalBarWhite").style.height = `${whitePercent}%`;
@@ -3252,6 +3631,7 @@
         function updateChesscomProfileUI() {
             const btn = document.getElementById("chesscomProfileBtn");
             const label = document.getElementById("chesscomProfileLabel");
+            const platformEl = document.getElementById("chesscomProfilePlatform");
             const icon = document.getElementById("chesscomProfileIcon");
             if (!btn || !label) return;
             if (icon) {
@@ -3261,13 +3641,15 @@
             if (gamesProfile.username) {
                 const platformLabel = PLATFORM_LABELS[gamesProfile.platform] || "Chess.com";
                 btn.classList.remove("hidden");
+                if (platformEl) platformEl.textContent = `${platformLabel}:`;
                 label.textContent = gamesProfile.username;
-                const tip = `Change ${platformLabel} username`;
+                const tip = `Edit ${platformLabel} username`;
                 btn.setAttribute("data-tip", tip);
-                btn.setAttribute("aria-label", tip);
-                btn.title = `Change ${platformLabel} profile (@${gamesProfile.username})`;
+                btn.setAttribute("aria-label", `${tip} (currently ${gamesProfile.username})`);
+                btn.title = `Edit ${platformLabel} username (@${gamesProfile.username})`;
             } else {
                 btn.classList.add("hidden");
+                if (platformEl) platformEl.textContent = "";
                 label.textContent = "";
             }
         }
