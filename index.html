@@ -1821,7 +1821,12 @@
 
         function getBoardThemeUrl(theme) {
             const name = BOARD_THEMES.includes(theme) ? theme : currentBoardTheme();
-            return `${BOARD_THEME_BASE}${name}.png`;
+            return `${BOARD_THEME_BASE}${name}.webp`;
+        }
+
+        function getBoardThemeThumbUrl(theme) {
+            const name = BOARD_THEMES.includes(theme) ? theme : currentBoardTheme();
+            return `${BOARD_THEME_BASE}thumbs/${name}.webp`;
         }
 
         function getPieceThemeUrl(code, theme) {
@@ -1887,7 +1892,7 @@
                     btn.type = "button";
                     btn.className = "theme-card";
                     btn.dataset.boardTheme = name;
-                    btn.innerHTML = `<span class="theme-card-preview"><img class="board-thumb" loading="lazy" src="${getBoardThemeUrl(name)}" alt=""></span><span class="theme-card-label">${escapeHtml(prettifyThemeName(name))}</span>`;
+                    btn.innerHTML = `<span class="theme-card-preview"><img class="board-thumb" loading="lazy" decoding="async" src="${getBoardThemeThumbUrl(name)}" alt=""></span><span class="theme-card-label">${escapeHtml(prettifyThemeName(name))}</span>`;
                     btn.addEventListener("click", () => setBoardTheme(name));
                     boardPicker.appendChild(btn);
                 });
