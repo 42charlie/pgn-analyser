@@ -904,7 +904,7 @@
             .ply-btn { padding: 5px 4px; }
             .ply-btn > div { gap: 4px !important; }
             #moveList { font-size: 12px; }
-            .site-header img { height: 32px; }
+            .site-header img { height: 28px; }
             #moveList { padding-bottom: 4.5rem; }
             .move-controls {
                 position: fixed;
@@ -936,7 +936,7 @@
     <header class="site-header w-full border-b border-gray-800">
         <div class="max-w-7xl mx-auto px-3 md:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <a href="/" class="flex items-center gap-2 shrink-0">
-                <img src="/assets/logo.webp" alt="ChessCheck" class="h-9 w-auto">
+                <img src="/assets/logo.webp" alt="ChessCheck" class="h-8 w-auto">
             </a>
             <nav class="flex items-center justify-end gap-2">
                 <a href="https://ko-fi.com/chesscheck" target="_blank" rel="noopener noreferrer"
@@ -1720,6 +1720,7 @@
             removeGreySquares();
             clearUserAnnotations();
             clearBoardMoveTag();
+            board.position(gameEngine.fen(), false);
             updateCheckGlow();
             playSanSound(move.san, move.color === 'w' ? 'white' : 'black');
             handleUserMove(move, beforeFen);
