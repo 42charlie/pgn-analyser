@@ -119,6 +119,27 @@
         #myBoard .white-1e1d7,
         #myBoard .black-3c85d,
         #myBoard .black-1c1c1c { background-color: transparent !important; }
+        .accuracy-header { transition: padding 0.18s ease; }
+        .accuracy-header.accuracy-collapsed { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        .accuracy-header.accuracy-collapsed #accuracyStrip { display: none; }
+        .accuracy-toggle-btn {
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #94a3b8;
+            cursor: pointer;
+            margin-left: auto;
+            transition: color 0.15s, background 0.15s;
+        }
+        .accuracy-toggle-btn:hover { color: #f3f4f6; background: #1f2937; }
+        .accuracy-toggle-btn svg { transition: transform 0.18s ease; }
+        .accuracy-toggle-btn.collapsed svg { transform: rotate(180deg); }
         .accuracy-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
         .accuracy-card { border: 1px solid rgba(55,65,81,0.7); border-radius: 6px; padding: 4px 7px; background: rgba(17,24,39,0.55); }
         .phase-pill { display:inline-flex; align-items:center; gap:5px; font-size:9px; color:#9ca3af; white-space:nowrap; }
@@ -258,6 +279,7 @@
             border: 0;
         }
         .move-panel-title {
+            flex: 1 1 auto;
             font-size: 13.5px;
             font-weight: 500;
             line-height: 1.3;
@@ -1135,25 +1157,68 @@
         .board-menu-item + .board-menu-item { margin-top: 2px; }
         .board-menu-item svg { flex-shrink: 0; color: #9ca3af; }
         .board-menu-item:hover svg { color: #6ee7b7; }
-        .move-controls { padding: 5px 8px; gap: 3px; }
-        .move-controls button { padding: 5px 8px; }
-        .move-controls svg { width: 26px; height: 26px; }
+        .move-controls { padding: 6px 10px; gap: 4px; }
+        .move-controls button { padding: 7px 10px; }
+        .move-controls svg { width: 30px; height: 30px; }
         @media (max-width: 1099px) {
             .move-controls {
-                padding-top: 5px;
-                padding-left: 8px;
-                padding-right: 8px;
-                padding-bottom: max(0.4rem, env(safe-area-inset-bottom));
+                padding-top: 6px;
+                padding-left: 10px;
+                padding-right: 10px;
+                padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
             }
         }
 
         /* Use the available viewport space for a larger analysis board */
+        .header-reveal-hint { display: none; }
         body.dashboard-active #mainContent { max-width: 1600px; }
         .board-inner { padding: 10px; gap: 8px; }
         @media (min-width: 1100px) {
             body.dashboard-active #mainContent { padding-top: 8px; padding-bottom: 8px; }
+            body.dashboard-active .site-header {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                z-index: 90;
+                transform: translateY(-100%);
+                transition: transform 0.22s ease;
+                box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+            }
+            body.dashboard-active.header-revealed .site-header { transform: translateY(0); }
+            body.dashboard-active .header-reveal-hint {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                position: fixed;
+                top: 0;
+                left: 50%;
+                transform: translateX(-50%);
+                z-index: 95;
+                padding: 3px 10px 3px;
+                border: 1px solid #1f2937;
+                border-top: 0;
+                border-radius: 0 0 8px 8px;
+                background: #111827;
+                color: #94a3b8;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                cursor: pointer;
+                box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+                transition: color 0.15s, background 0.15s, opacity 0.18s, transform 0.18s;
+            }
+            body.dashboard-active .header-reveal-hint:hover,
+            body.dashboard-active .header-reveal-hint:focus-visible { color: #f3f4f6; background: #1f2937; }
+            body.dashboard-active.header-revealed .header-reveal-hint {
+                opacity: 0;
+                pointer-events: none;
+                transform: translate(-50%, -100%);
+            }
             .board-column {
-                width: min(1000px, calc(100vh - 106px), calc(100vw - 408px));
+                width: min(1000px, calc(100vh - 52px), calc(100vw - 408px));
                 min-width: 0;
             }
         }
@@ -1165,8 +1230,12 @@
 </head>
 <body class="bg-gray-950 text-gray-200 font-sans">
 
-    <header class="site-header w-full border-b border-gray-800">
-        <div class="max-w-7xl mx-auto px-3 md:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+    <button type="button" id="headerRevealHint" class="header-reveal-hint" aria-label="Show header" title="Show header">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+        <span>Menu</span>
+    </button>
+    <header id="siteHeader" class="site-header w-full border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-3 md:px-4 py-1 flex flex-wrap items-center justify-between gap-2">
             <a href="/" class="flex items-center gap-2 shrink-0">
                 <img src="/assets/logo.webp" alt="ChessCheck" class="h-8 w-auto">
             </a>
@@ -1361,8 +1430,13 @@
 
                     <div class="move-panel flex-1 bg-gray-900 border border-gray-800 rounded-xl shadow-lg flex flex-col min-h-0 overflow-hidden">
                         
-                        <div class="px-5 py-2.5 border-b border-gray-800 bg-gray-900 shrink-0">
-                            <div id="openingName" class="move-panel-title" title=""></div>
+                        <div id="accuracyHeader" class="accuracy-header px-5 py-2.5 border-b border-gray-800 bg-gray-900 shrink-0">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <div id="openingName" class="move-panel-title" title=""></div>
+                                <button type="button" id="accuracyToggleBtn" class="accuracy-toggle-btn" aria-expanded="true" aria-controls="accuracyStrip" aria-label="Hide accuracy" title="Hide accuracy" onclick="toggleAccuracyVisibility()">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+                                </button>
+                            </div>
                             <div id="accuracyStrip" class="accuracy-strip"></div>
                         </div>
                         
@@ -2806,7 +2880,7 @@
                 return;
             }
             const h = boardColumn.getBoundingClientRect().height;
-            rightPanel.style.height = `${Math.min(h, window.innerHeight - 32)}px`;
+            rightPanel.style.height = `${Math.min(h, window.innerHeight - 16)}px`;
         }
 
         function setEvalBarLabel(label) {
@@ -3325,6 +3399,7 @@
             clearBoardMoveTag();
             document.getElementById("dashboard").classList.add("hidden");
             document.body.classList.remove("dashboard-active");
+            document.body.classList.remove("header-revealed");
             document.getElementById("headerSection").classList.remove("hidden");
             const speech = document.getElementById("speechSection");
             if (speech) speech.classList.remove("hidden");
@@ -3375,6 +3450,23 @@
                 </div>`;
             };
             strip.innerHTML = playerRow("white", "White") + playerRow("black", "Black");
+        }
+
+        function setAccuracyCollapsed(collapsed) {
+            const header = document.getElementById("accuracyHeader");
+            const btn = document.getElementById("accuracyToggleBtn");
+            if (!header || !btn) return;
+            header.classList.toggle("accuracy-collapsed", collapsed);
+            btn.classList.toggle("collapsed", collapsed);
+            btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+            btn.setAttribute("aria-label", collapsed ? "Show accuracy" : "Hide accuracy");
+            btn.title = collapsed ? "Show accuracy" : "Hide accuracy";
+        }
+
+        function toggleAccuracyVisibility() {
+            const header = document.getElementById("accuracyHeader");
+            if (!header) return;
+            setAccuracyCollapsed(!header.classList.contains("accuracy-collapsed"));
         }
 
         const formatTime = (seconds) => {
@@ -3732,6 +3824,7 @@
             const homePage = document.getElementById("homePage");
             if (homePage) homePage.classList.add("hidden");
             document.body.classList.add("dashboard-active");
+            document.body.classList.remove("header-revealed");
             document.getElementById("dashboard").classList.remove("hidden");
             
             setTimeout(() => {
@@ -3750,6 +3843,7 @@
                     openingEl.title = openingName;
                 }
                 renderAccuracyStrip(data);
+                setAccuracyCollapsed(false);
 
                 renderGraph();
                 suppressMoveSound = true;
@@ -3901,6 +3995,60 @@
         document.addEventListener("click", function(e) {
             if (!e.target.closest(".board-menu-wrap")) closeBoardMenu();
         });
+        let headerHideTimer = null;
+        function isDesktopHeaderAutoHide() {
+            return window.matchMedia("(min-width: 1100px)").matches;
+        }
+        function revealHeader() {
+            if (!isDesktopHeaderAutoHide() || !document.body.classList.contains("dashboard-active")) return;
+            if (headerHideTimer) { clearTimeout(headerHideTimer); headerHideTimer = null; }
+            document.body.classList.add("header-revealed");
+        }
+        function scheduleHideHeader(delay = 220) {
+            if (!document.body.classList.contains("dashboard-active")) return;
+            if (headerHideTimer) clearTimeout(headerHideTimer);
+            headerHideTimer = setTimeout(() => {
+                const header = document.getElementById("siteHeader");
+                const hint = document.getElementById("headerRevealHint");
+                if (!isDesktopHeaderAutoHide()) return;
+                if (header && header.matches(":hover")) return;
+                if (hint && hint.matches(":hover")) return;
+                document.body.classList.remove("header-revealed");
+                headerHideTimer = null;
+            }, delay);
+        }
+        function initHeaderAutoHide() {
+            const header = document.getElementById("siteHeader");
+            const hint = document.getElementById("headerRevealHint");
+            if (!header || !hint) return;
+            header.addEventListener("mouseenter", revealHeader);
+            header.addEventListener("mouseleave", () => scheduleHideHeader());
+            hint.addEventListener("mouseenter", revealHeader);
+            hint.addEventListener("mouseleave", () => scheduleHideHeader());
+            hint.addEventListener("click", revealHeader);
+            hint.addEventListener("focus", revealHeader);
+            document.addEventListener("mousemove", (e) => {
+                if (!isDesktopHeaderAutoHide() || !document.body.classList.contains("dashboard-active")) return;
+                if (e.clientY <= 12) {
+                    revealHeader();
+                } else if (document.body.classList.contains("header-revealed") && !header.matches(":hover")) {
+                    const headerBottom = header.getBoundingClientRect().bottom;
+                    if (e.clientY > headerBottom + 8) scheduleHideHeader(160);
+                }
+            });
+        }
+        initHeaderAutoHide();
+
+        const moveListScrollEl = document.getElementById("moveList");
+        if (moveListScrollEl) {
+            moveListScrollEl.addEventListener("scroll", () => {
+                const shouldCollapse = moveListScrollEl.scrollTop > 4;
+                const header = document.getElementById("accuracyHeader");
+                if (header && header.classList.contains("accuracy-collapsed") !== shouldCollapse) {
+                    setAccuracyCollapsed(shouldCollapse);
+                }
+            }, { passive: true });
+        }
 
         window.onresize = () => {
             if (board) {
