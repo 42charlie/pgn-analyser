@@ -621,7 +621,7 @@
             font-weight: 800;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
         }
-        body.hide-eval-bar .eval-column { visibility: hidden; pointer-events: none; }
+        body.hide-eval-bar #evalBarContainer { visibility: hidden; pointer-events: none; }
         body.hide-engine-line #engineLineContainer { display: none; }
         body.hide-player-bars .player-bar { display: none; }
         body.hide-captured .player-bar-captured { display: none; }
@@ -1079,12 +1079,94 @@
             .phase-pill { font-size: 8.5px; }
             .phase-row { gap: 8px; }
         }
+
+        /* Board actions popup + compact move navigation controls */
+        .eval-column { position: relative; }
+        .board-menu-wrap { position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 70; }
+        .board-menu-btn {
+            width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 7px;
+            border: 1px solid #1f2937;
+            background: #111827;
+            color: #9ca3af;
+            cursor: pointer;
+            transition: color 0.15s, background 0.15s, border-color 0.15s;
+        }
+        .board-menu-btn:hover,
+        .board-menu-btn[aria-expanded="true"] {
+            color: #f3f4f6;
+            background: #1f2937;
+            border-color: #374151;
+        }
+        .board-menu {
+            position: absolute;
+            top: 34px;
+            left: 22px;
+            width: 156px;
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px solid #374151;
+            background: #111827;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+            z-index: 80;
+        }
+        .board-menu.hidden { display: none !important; }
+        .board-menu-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 9px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: #d1d5db;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .board-menu-item:hover { background: #1f2937; color: #fff; }
+        .board-menu-item + .board-menu-item { margin-top: 2px; }
+        .board-menu-item svg { flex-shrink: 0; color: #9ca3af; }
+        .board-menu-item:hover svg { color: #6ee7b7; }
+        .move-controls { padding: 5px 8px; gap: 3px; }
+        .move-controls button { padding: 5px 8px; }
+        .move-controls svg { width: 26px; height: 26px; }
+        @media (max-width: 1099px) {
+            .move-controls {
+                padding-top: 5px;
+                padding-left: 8px;
+                padding-right: 8px;
+                padding-bottom: max(0.4rem, env(safe-area-inset-bottom));
+            }
+        }
+
+        /* Use the available viewport space for a larger analysis board */
+        body.dashboard-active #mainContent { max-width: 1600px; }
+        .board-inner { padding: 10px; gap: 8px; }
+        @media (min-width: 1100px) {
+            body.dashboard-active #mainContent { padding-top: 8px; padding-bottom: 8px; }
+            .board-column {
+                width: min(1000px, calc(100vh - 106px), calc(100vw - 408px));
+                min-width: 0;
+            }
+        }
+        @media (max-width: 1099px) {
+            .board-column { max-width: 720px; }
+            .review-right-panel { max-width: 720px; }
+        }
     </style>
 </head>
 <body class="bg-gray-950 text-gray-200 font-sans">
 
     <header class="site-header w-full border-b border-gray-800">
-        <div class="max-w-7xl mx-auto px-3 md:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="max-w-7xl mx-auto px-3 md:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
             <a href="/" class="flex items-center gap-2 shrink-0">
                 <img src="/assets/logo.webp" alt="ChessCheck" class="h-8 w-auto">
             </a>
@@ -1109,7 +1191,7 @@
         </div>
     </header>
 
-    <div id="mainContent" class="max-w-7xl mx-auto space-y-4 p-3 md:p-4">
+    <div id="mainContent" class="max-w-7xl mx-auto p-3 md:p-4">
         
         <div id="homePage" class="home-page">
         <section id="chesscomPanel" class="chesscom-panel">
@@ -1223,6 +1305,25 @@
                     <div class="board-inner p-4 flex gap-3 items-start">
                         
                         <div class="shrink-0 eval-column">
+                            <div class="board-menu-wrap">
+                                <button type="button" id="boardMenuBtn" class="board-menu-btn" aria-label="Board actions" aria-haspopup="true" aria-expanded="false" title="Board actions" onclick="toggleBoardMenu(event)">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 8a2 2 0 1 1 0-4a2 2 0 0 1 0 4m0 6a2 2 0 1 1 0-4a2 2 0 0 1 0 4m0 6a2 2 0 1 1 0-4a2 2 0 0 1 0 4"/></svg>
+                                </button>
+                                <div id="boardMenu" class="board-menu hidden" role="menu" aria-labelledby="boardMenuBtn">
+                                    <button type="button" class="board-menu-item" role="menuitem" onclick="newGame(); closeBoardMenu()">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 4c2.1 0 4.1.8 5.6 2.3c3.1 3.1 3.1 8.2 0 11.3c-1.8 1.9-4.3 2.6-6.7 2.3l.5-2c1.7.2 3.5-.4 4.8-1.7c2.3-2.3 2.3-6.1 0-8.5C15.1 6.6 13.5 6 12 6v4.6l-5-5l5-5zM6.3 17.6C3.7 15 3.3 11 5.1 7.9l1.5 1.5c-1.1 2.2-.7 5 1.2 6.8q.75.75 1.8 1.2l-.6 2q-1.5-.6-2.7-1.8"/></svg>
+                                        <span>New Game</span>
+                                    </button>
+                                    <button type="button" class="board-menu-item" role="menuitem" onclick="flipBoard(); closeBoardMenu()">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 15v2h2v-2m10 4v2h2v-2m2-16H5c-1.1 0-2 .9-2 2v4h2V5h14v4h2V5c0-1.1-.9-2-2-2m2 16h-2v2c1.1 0 2-.9 2-2M1 11v2h22v-2M7 19v2h2v-2m10-4v2h2v-2m-10 4v2h2v-2M3 19c0 1.1.9 2 2 2v-2Z"/></svg>
+                                        <span>Flip Board</span>
+                                    </button>
+                                    <button type="button" class="board-menu-item" role="menuitem" onclick="openShareModal(); closeBoardMenu()">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3a3 3 0 0 0-3-3a3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3a3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65a2.92 2.92 0 0 0 2.92 2.92a2.92 2.92 0 0 0 2.92-2.92A2.92 2.92 0 0 0 18 16.08"/></svg>
+                                        <span>Share</span>
+                                    </button>
+                                </div>
+                            </div>
                             <div class="w-full bg-gray-800 rounded overflow-hidden flex flex-col justify-between border border-gray-700 relative" id="evalBarContainer" role="img" aria-label="Evaluation: 0.0, equal position">
                                 <div id="evalBarBlack" class="w-full bg-gray-950 transition-all duration-300 ease-out" style="height: 50%;"></div>
                                 <div id="evalBarLabel" class="eval-bar-pill" aria-hidden="true">0.0</div>
@@ -1242,11 +1343,6 @@
                         </div>
                     </div>
 
-                    <div class="flex justify-center items-center p-2 bg-gray-950 border-t border-gray-800 shrink-0 gap-2">
-                        <button onclick="newGame()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-2 py-2 rounded transition cursor-pointer font-bold flex-1 inline-flex items-center justify-center gap-1" title="New Game"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 4c2.1 0 4.1.8 5.6 2.3c3.1 3.1 3.1 8.2 0 11.3c-1.8 1.9-4.3 2.6-6.7 2.3l.5-2c1.7.2 3.5-.4 4.8-1.7c2.3-2.3 2.3-6.1 0-8.5C15.1 6.6 13.5 6 12 6v4.6l-5-5l5-5zM6.3 17.6C3.7 15 3.3 11 5.1 7.9l1.5 1.5c-1.1 2.2-.7 5 1.2 6.8q.75.75 1.8 1.2l-.6 2q-1.5-.6-2.7-1.8"/></svg>New Game</button>
-                        <button onclick="flipBoard()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-2 py-2 rounded transition cursor-pointer font-bold flex-1 inline-flex items-center justify-center gap-1" title="Flip Board"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 15v2h2v-2m10 4v2h2v-2m2-16H5c-1.1 0-2 .9-2 2v4h2V5h14v4h2V5c0-1.1-.9-2-2-2m2 16h-2v2c1.1 0 2-.9 2-2M1 11v2h22v-2M7 19v2h2v-2m10-4v2h2v-2m-10 4v2h2v-2M3 19c0 1.1.9 2 2 2v-2Z"/></svg>Flip Board</button>
-                        <button onclick="openShareModal()" class="text-gray-400 hover:text-white hover:bg-gray-800 px-2 py-2 rounded transition cursor-pointer font-bold flex-1 inline-flex items-center justify-center gap-1" title="Share"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3a3 3 0 0 0-3-3a3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3a3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65a2.92 2.92 0 0 0 2.92 2.92a2.92 2.92 0 0 0 2.92-2.92A2.92 2.92 0 0 0 18 16.08"/></svg>Share</button>
-                    </div>
                 </div>
 
                 <div class="review-right-panel flex-1 max-w-[750px] flex flex-col gap-4 min-h-0">
@@ -2588,6 +2684,23 @@
             copyTextToClipboard(url, "Review link copied");
         }
         
+        function toggleBoardMenu(event) {
+            if (event) event.stopPropagation();
+            const menu = document.getElementById("boardMenu");
+            const btn = document.getElementById("boardMenuBtn");
+            if (!menu || !btn) return;
+            const open = menu.classList.contains("hidden");
+            menu.classList.toggle("hidden", !open);
+            btn.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+
+        function closeBoardMenu() {
+            const menu = document.getElementById("boardMenu");
+            const btn = document.getElementById("boardMenuBtn");
+            if (menu) menu.classList.add("hidden");
+            if (btn) btn.setAttribute("aria-expanded", "false");
+        }
+
         function flipBoard() {
             if (board) {
                 board.flip();
@@ -3779,10 +3892,14 @@
         function goToLast() { goToMove(moveData.length - 1); }
 
         document.addEventListener('keydown', function(e) {
+            if (e.key === "Escape") closeBoardMenu();
             if (!$('#dashboard').hasClass('hidden')) {
                 if (e.key === 'ArrowLeft') userGoToPrev();
                 if (e.key === 'ArrowRight') userGoToNext();
             }
+        });
+        document.addEventListener("click", function(e) {
+            if (!e.target.closest(".board-menu-wrap")) closeBoardMenu();
         });
 
         window.onresize = () => {
