@@ -40,7 +40,7 @@ directory (build command: `make sync`). Update the canonical/sitemap domain in
 - `assets/stockfish/` — Stockfish 19 Lite single-threaded WASM worker files
 - `assets/opening.json` — opening book generated from `lichess-org/chess-openings` (CC0)
 - `assets/moves/` — move classification SVG icons
-- `assets/themes/dark/` — dark board, pieces, local sounds, and theme CSS
+- `assets/themes/` — board/piece theme sets, local sounds, and theme CSS (Glass default)
 - `assets/vendor/` — pinned local jQuery, chess.js, chessboard.js, Chart.js
 - `assets/app.css` — compiled Tailwind CSS
 - `assets/` — favicons, manifest, logo, and `og-image.png`
